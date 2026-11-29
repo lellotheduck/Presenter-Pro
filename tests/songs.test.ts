@@ -27,7 +27,7 @@ test('Text ohne Überschrift wird Strophe 1', () => {
 test('OpenLyrics Rundreise inkl. Sonderzeichen', () => {
   const song = {
     id: 'x', title: 'Groß & <klein>', author: 'A, B', copyright: '© 2020', ccli: '123', keywords: '',
-    verseOrder: ['v1', 'c', 'v1'], updatedAt: '2026-01-01T00:00:00.000Z',
+    verseOrder: ['v1', 'c', 'v1'], updatedAt: '2026-01-01T00:00:00.000Z', songbooks: [{ name: 'Feiern & Loben', entry: '12' }, { name: 'Gemeinde', entry: '' }],
     sections: [{ key: 'v1', slides: ['Zeile "1"\nZeile 2', 'Zeile 3'] }, { key: 'c', slides: ['Ref'] }]
   }
   const back = openLyricsToSong(songToOpenLyrics(song), 'x')
@@ -81,4 +81,15 @@ test('TXT ohne Kopfzeilen (altes Format) und Export-Rundreise', () => {
   const [back] = txtToSongs(songToTxt(s), 'f')
   assert.deepEqual({ ...back, updatedAt: '' }, { ...s, updatedAt: '' })
   assert.deepEqual(parseVerseOrder('Strophe 1 Refrain Strophe 2 Bridge Schluss'), ['v1', 'c', 'v2', 'b', 'e'])
+})
+
+test('TXT: Liedermappe und Nummer', () => {
+  const [s] = txtToSongs('Titel: A\nLiedermappe: Feiern & Loben\nNr.: 123\n\n[Strophe 1]\nx', 'f')
+  assert.deepEqual(s.songbooks, [{ name: 'Feiern & Loben', entry: '123' }])
+  const [n] = txtToSongs('Titel: B\nNr.: 7\n\n[Strophe 1]\nx', 'f')
+  assert.deepEqual(n.songbooks, [{ name: '', entry: '7' }])
+  const [t] = txtToSongs(SONG_TXT_TEMPLATE, 'f')
+  assert.deepEqual(t.songbooks, [])
+  const [back] = txtToSongs(songToTxt(s), 'f')
+  assert.deepEqual(back.songbooks, s.songbooks)
 })

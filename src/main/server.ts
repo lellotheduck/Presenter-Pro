@@ -85,6 +85,7 @@ function parseCommand(path: string, query: URLSearchParams): RemoteCommand | nul
     const action = (parts[1] ?? 'start').toLowerCase()
     const v = parts[2] ?? query.get('value') ?? undefined
     if (action === 'stop') return { type: 'countdown', action: 'stop' }
+    if (action === 'add' && v) return { type: 'countdown', action: 'add', value: v }
     if (action === 'until' && v) return { type: 'countdown', action: 'until', value: v }
     if (action === 'start') return { type: 'countdown', action: 'start', value: v }
     if (/^\d+$/.test(action)) return { type: 'countdown', action: 'start', value: action }

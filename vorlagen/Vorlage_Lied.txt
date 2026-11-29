@@ -2,6 +2,8 @@ Titel: [Liedtitel]
 Autor(en): [Text: Name · Musik: Name]
 Copyright: [© Jahr Verlag]
 CCLI-Nr.: [Nummer oder leer]
+Liedermappe: [Name der Mappe oder leer]
+Nr.: [Nummer in der Mappe oder leer]
 Reihenfolge: v1 c v2 c b c e
 
 [Strophe 1]

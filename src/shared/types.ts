@@ -20,10 +20,21 @@ export interface Song {
   verseOrder: string[]
   sections: SongSection[]
   keywords: string
+  /** Liedermappen / Liederbücher mit Nummer, z. B. { name: "Feiern & Loben", entry: "123" } */
+  songbooks: SongbookRef[]
   updatedAt: string
 }
 
-export type SongSummary = Pick<Song, 'id' | 'title' | 'author' | 'ccli' | 'updatedAt'> & { firstLine: string }
+export interface SongbookRef { name: string; entry: string }
+
+export type SongSummary = Pick<Song, 'id' | 'title' | 'author' | 'ccli' | 'updatedAt' | 'songbooks'> & { firstLine: string }
+
+export interface SongImportOptions {
+  /** Mappe, in die importiert wird ('' = keine) */
+  songbook: string
+  /** Was tun, wenn es ein Lied mit gleichem Titel schon gibt */
+  duplicates: 'addToBook' | 'new' | 'overwrite'
+}
 
 /** Textstil des Inhalts (Liedtext / Textfolien) – gehört zur Inhaltsebene einer Szene */
 export interface TextStyle {
@@ -210,7 +221,7 @@ export type RemoteCommand =
   | { type: 'goto'; index: number }
   | { type: 'scene'; name: string }
   | { type: 'item'; index: number }
-  | { type: 'countdown'; action: 'start' | 'stop' | 'until'; value?: string }
+  | { type: 'countdown'; action: 'start' | 'stop' | 'until' | 'add'; value?: string }
 
 export interface DisplayInfo {
   id: number

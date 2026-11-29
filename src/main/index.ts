@@ -1,13 +1,13 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, screen, session, shell, systemPreferences } from 'electron'
 import { existsSync, mkdirSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
 import { join } from 'node:path'
-import type { DisplayInfo, PresentationConfig, RemoteCommand, Settings, StageInfo } from '@shared/types'
+import type { DisplayInfo, PresentationConfig, RemoteCommand, Settings, SongImportOptions, StageInfo } from '@shared/types'
 import * as lib from './library'
 import { getSettings, saveSettings, setWebdavPassword } from './settings'
 import { availableConverters, closeWatchers, findLibreOffice, hasKeynote, hasPowerPoint, loadPptx, POWERPOINT_APP, saveRenderedSlides } from './pptx'
 import { execFile } from 'node:child_process'
 import { baseUrl, mediaUrl, serverInfo, startServer, stopServer } from './server'
-import { getCountdown, refreshCountdown, setFrame, setPresenting, setStage, startCountdown, stopCountdown, type RawFrame } from './live'
+import { addCountdown, getCountdown, refreshCountdown, setFrame, setPresenting, setStage, startCountdown, stopCountdown, type RawFrame } from './live'
 import { importBibles, listBibles, lookup } from './bible'
 import * as sheets from './sheets'
 import { ndiStatus, stopNdi, updateNdi } from './ndi'
@@ -134,6 +134,7 @@ function notifyPresentation(): void {
 function sendCommand(cmd: RemoteCommand): void {
   if (typeof cmd === 'object' && cmd.type === 'countdown') {
     if (cmd.action === 'stop') stopCountdown()
+    else if (cmd.action === 'add') addCountdown(Number(cmd.value) || 0)
     else if (cmd.action === 'until') startCountdown({ until: cmd.value })
     else startCountdown({ minutes: cmd.value ? Number(cmd.value) : undefined })
     mainWindow?.webContents.send('countdown:changed', getCountdown())
@@ -262,8 +263,14 @@ function registerIpc(): void {
     lib.deleteSong(id)
     scheduleSync()
   })
-  handle('songs:import', (paths: string[]) => {
-    const r = lib.importSongFiles(paths)
+  handle('songs:filesIn', (dir: string) => lib.songFilesIn(dir))
+  handle('songs:renameBook', (oldName: string, newName: string) => {
+    const n = lib.renameSongbook(oldName, newName)
+    scheduleSync()
+    return n
+  })
+  handle('songs:import', (paths: string[], opts?: SongImportOptions) => {
+    const r = lib.importSongFiles(paths, opts)
     scheduleSync()
     return r
   })

@@ -1,6 +1,6 @@
 import type {
   BibleInfo, BibleLookup, SheetBook, SheetSongSummary, CountdownState, DisplayInfo, EventSummary, LiveFrame, PptxInfo, PresentationConfig, RemoteCommand, Scene,
-  RawFrame, ServerInfo, Settings, ShowEvent, Song, SongSummary, StageInfo, SyncResult
+  RawFrame, ServerInfo, Settings, SongImportOptions, ShowEvent, Song, SongSummary, StageInfo, SyncResult
 } from '../shared/types'
 
 export type PptxLoadResult =
@@ -21,7 +21,9 @@ export interface Api {
   getSong(id: string): Promise<Song | null>
   saveSong(song: Song): Promise<Song>
   deleteSong(id: string): Promise<void>
-  importSongs(paths: string[]): Promise<{ imported: Song[]; errors: string[] }>
+  importSongs(paths: string[], opts?: SongImportOptions): Promise<{ imported: Song[]; added: number; updated: number; errors: string[] }>
+  songFilesIn(dir: string): Promise<string[]>
+  renameSongbook(oldName: string, newName: string): Promise<number>
   listEvents(): Promise<EventSummary[]>
   getEvent(id: string): Promise<ShowEvent | null>
   saveEvent(ev: ShowEvent): Promise<ShowEvent>

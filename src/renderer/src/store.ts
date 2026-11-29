@@ -10,7 +10,7 @@ import { loadPptxSlides } from './lib/pptxRender'
 import { ensureSheetPages } from './lib/sheetRender'
 import { songSystems } from '@shared/sheet'
 
-export type View = 'show' | 'songs' | 'sheets' | 'scenes' | 'settings'
+export type View = 'show' | 'songs' | 'sheets' | 'scenes' | 'countdown' | 'settings'
 
 interface LivePos { itemId: string; index: number }
 

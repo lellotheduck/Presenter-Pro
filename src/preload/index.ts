@@ -17,6 +17,8 @@ const api = {
   saveSong: invoke('songs:save'),
   deleteSong: invoke('songs:delete'),
   importSongs: invoke('songs:import'),
+  songFilesIn: invoke('songs:filesIn'),
+  renameSongbook: invoke('songs:renameBook'),
   listEvents: invoke('events:list'),
   getEvent: invoke('events:get'),
   saveEvent: invoke('events:save'),

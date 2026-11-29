@@ -258,31 +258,7 @@ export function SettingsView() {
 
       <section className="card">
         <h3>Countdown</h3>
-        <p className="hint">
-          Der Countdown läuft unabhängig von den Folien und hat einen eigenen OBS-Link (siehe oben). So kannst du in OBS den Countdown zeigen und
-          gleichzeitig über die normale Ausgabe schon andere Inhalte vorbereiten oder senden. Auf dem Beamer zeigst du ihn mit der Szene „Countdown (Beamer)“.
-        </p>
-        <div className="grid2 form">
-          <div>
-            <label>Text darüber</label>
-            <input value={s.countdown.title} onChange={(e) => setS({ ...s, countdown: { ...s.countdown, title: e.target.value } })} onBlur={() => saveCountdown({})} />
-          </div>
-          <div>
-            <label>Text nach Ablauf</label>
-            <input value={s.countdown.endText} onChange={(e) => setS({ ...s, countdown: { ...s.countdown, endText: e.target.value } })} onBlur={() => saveCountdown({})} />
-          </div>
-          <div>
-            <label>Standarddauer (Minuten)</label>
-            <input type="number" min={1} value={s.countdown.minutes} onChange={(e) => setS({ ...s, countdown: { ...s.countdown, minutes: Number(e.target.value) } })} onBlur={() => saveCountdown({})} />
-          </div>
-          <div>
-            <label>Schriftgröße Text darüber</label>
-            <input type="number" min={10} value={s.countdown.titleSize} onChange={(e) => setS({ ...s, countdown: { ...s.countdown, titleSize: Number(e.target.value) } })} onBlur={() => saveCountdown({})} />
-          </div>
-        </div>
-        <div className="form">
-          <StyleEditor style={s.countdown.style} onChange={(p) => saveCountdown({ style: { ...s.countdown.style, ...p } })} />
-        </div>
+        <p className="hint">Alles zum Countdown (Start, Texte, Schrift, OBS/NDI) findest du oben im eigenen Bereich <b>⏱ Countdown</b>.</p>
       </section>
 
       <section className="card">

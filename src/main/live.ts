@@ -123,6 +123,13 @@ export function startCountdown(spec: { minutes?: number; until?: string }): void
   emitCountdown()
 }
 
+/** Verlängert/verkürzt einen laufenden Countdown um n Minuten */
+export function addCountdown(minutes: number): void {
+  if (!countdownTarget || countdownTarget <= Date.now()) return
+  countdownTarget = Math.max(Date.now(), countdownTarget + minutes * 60_000)
+  emitCountdown()
+}
+
 export function stopCountdown(): void {
   countdownTarget = null
   emitCountdown()

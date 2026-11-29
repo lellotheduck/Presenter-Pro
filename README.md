@@ -52,6 +52,21 @@ Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen
 
 Standard: `Ctrl+Alt+→` weiter, `Ctrl+Alt+←` zurück, `Ctrl+Alt+↓/↑` nächstes/voriges Element, `Ctrl+Alt+B` schwarz, `Ctrl+Alt+C` Text aus, `Ctrl+Alt+X` leeren. Unter *Einstellungen* änderbar.
 
+## Aufbau der App
+
+Oben links steht **▶ Ablauf & Live**: dein Monitor zum Präsentieren, mit Ablauf, Folien und Live-Vorschau.
+Mit etwas Abstand folgen die Bereiche zum Pflegen: **♪ Lieder**, **𝄞 Noten**, **▦ Szenen**, **⏱ Countdown**. Rechts sind **⚙︎ Einstellungen** und **Präsentieren**.
+
+## Liedermappen
+
+- Ein Lied kann in einer oder mehreren **Liedermappen** stehen, jeweils mit Nummer (im Lied-Editor unter „Liedermappen“).
+- Oben in der Liederliste wählst du eine Mappe. Die Lieder werden dann nach Nummer sortiert. Die Suche findet auch Nummern.
+- **📁 Liedermappe …** liest einen ganzen Ordner (mit Unterordnern) ein. Den Ordner kannst du auch einfach auf die Liederliste ziehen.
+  - Die Nummer kommt aus dem Dateinamen (`012 Großer Gott.txt`) oder aus der Zeile `Nr.:` in der TXT-Datei.
+  - Gibt es ein Lied mit gleichem Titel schon, wählst du: nur der Mappe hinzufügen, überschreiben oder neu anlegen.
+- Mappen kannst du umbenennen oder auflösen. Beim Auflösen bleiben die Lieder erhalten.
+- Gespeichert wird im OpenLyrics-Feld `songbook`, damit bleibt es mit anderen Programmen kompatibel.
+
 ## Lieder per TXT importieren
 
 Unter **Lieder → Importieren …** oder per Drag & Drop auf die Liederliste. Eine leere Vorlage bekommst du über **Vorlage …** oder als Datei [`vorlagen/Vorlage_Lied.txt`](vorlagen/Vorlage_Lied.txt):
@@ -61,6 +76,8 @@ Titel: [Liedtitel]
 Autor(en): [Text: Name · Musik: Name]
 Copyright: [© Jahr Verlag]
 CCLI-Nr.: [Nummer oder leer]
+Liedermappe: [Name der Mappe oder leer]
+Nr.: [Nummer in der Mappe oder leer]
 Reihenfolge: v1 c v2 c b c e
 
 [Strophe 1]
@@ -110,9 +127,16 @@ Mitgeliefert ist die Lutherbibel 1912 (gemeinfrei). Weitere Bibeln im **Zefania-
 
 ## Countdown
 
-Im Live-Bereich rechts startest du den Countdown für X Minuten oder bis zu einer Uhrzeit. Er hat einen **eigenen OBS-Link**: `http://127.0.0.1:5055/countdown` (transparent: `?transparent=1`).
+Eigener Bereich **⏱ Countdown**, dort ist alles an einem Ort:
+- Schnellstart (1–30 Minuten), eigene Dauer oder „bis Uhrzeit“, ± 1 Minute, Stopp
+- Vorschau
+- Texte, Schrift und Farbe
+- OBS-Link, Transparenz und NDI
+- Adressen für die Fernsteuerung
+
+Kurz-Steuerung gibt es außerdem rechts im Live-Bereich. Er hat einen **eigenen OBS-Link**: `http://127.0.0.1:5055/countdown` (transparent: `?transparent=1`).
 So läuft der Countdown in OBS, während du über die normale Ausgabe schon Folien vorbereitest oder zeigst. Mit „Auf Beamer zeigen“ (Szene „Countdown (Beamer)“) erscheint er zusätzlich auf der Leinwand.
-Texte und Schrift stellst du unter *Einstellungen → Countdown* ein. Stream Deck: Taste „Countdown“ (startet bzw. stoppt und zeigt die Restzeit), API: `countdown/start/5`, `countdown/until/10:00`, `countdown/stop`.
+Texte und Schrift stellst du unter *Einstellungen → Countdown* ein. Stream Deck: Taste „Countdown“ (startet bzw. stoppt und zeigt die Restzeit), API: `countdown/start/5`, `countdown/until/10:00`, `countdown/add/1`, `countdown/stop`.
 
 ## OBS, NDI und Dante – einzelne Bausteine
 

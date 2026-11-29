@@ -5,7 +5,7 @@
 //   <Bibliothek>/Noten/*.pdf + *.json
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
-import type { EventSummary, Scene, ShowEvent, Song, SongSummary } from '@shared/types'
+import type { EventSummary, Scene, ShowEvent, Song, SongImportOptions, SongSummary } from '@shared/types'
 import { openLyricsToSong, sngToSong, songToOpenLyrics, txtToSongs } from '@shared/songs'
 import { defaultScenes } from '@shared/defaults'
 import { getSettings, saveSettings } from './settings'
@@ -70,6 +70,7 @@ export function listSongs(): SongSummary[] {
       title: s.title,
       author: s.author,
       ccli: s.ccli,
+      songbooks: s.songbooks ?? [],
       updatedAt: s.updatedAt,
       firstLine: s.sections[0]?.slides[0]?.split('\n')[0] ?? ''
     }))
@@ -113,30 +114,111 @@ export function deleteSong(id: string): void {
   rmSync(join(libDir('songs'), safeId(id) + '.xml'), { force: true })
 }
 
-/** Importiert Liedtexte aus OpenLyrics (.xml), SongBeamer (.sng) oder Text (.txt, auch mehrere Lieder pro Datei) */
-export function importSongFiles(paths: string[]): { imported: Song[]; errors: string[] } {
+const SONG_EXT = /\.(txt|xml|sng)$/i
+
+/** Alle Liedtext-Dateien eines Ordners (mit Unterordnern) */
+export function songFilesIn(dir: string): string[] {
+  const out: string[] = []
+  const walk = (d: string): void => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      if (e.name.startsWith('.')) continue
+      const p = join(d, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (SONG_EXT.test(e.name)) out.push(p)
+    }
+  }
+  walk(dir)
+  return out.sort((a, b) => a.localeCompare(b, 'de', { numeric: true }))
+}
+
+const normTitle = (t: string): string => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+/** Fügt eine Mappe (mit Nummer) hinzu bzw. aktualisiert die Nummer */
+function withBook(song: Song, name: string, entry: string): Song {
+  if (!name) return song
+  const books = (song.songbooks ?? []).filter((b) => b.name !== name)
+  const old = song.songbooks?.find((b) => b.name === name)
+  return { ...song, songbooks: [...books, { name, entry: entry || old?.entry || '' }] }
+}
+
+/**
+ * Importiert Liedtexte aus TXT (Vorlage, auch mehrere Lieder pro Datei), OpenLyrics (.xml) oder SongBeamer (.sng).
+ * Optional in eine Liedermappe; Nummern aus dem Dateinamen („012 Großer Gott.txt“) oder der Kopfzeile „Nr.:“.
+ */
+export function importSongFiles(
+  paths: string[],
+  opts: SongImportOptions = { songbook: '', duplicates: 'new' }
+): { imported: Song[]; added: number; updated: number; errors: string[] } {
   const imported: Song[] = []
   const errors: string[] = []
+  let added = 0
+  let updated = 0
+  const existing = new Map(listSongs().map((s) => [normTitle(s.title), s.id]))
   for (const p of paths) {
     try {
       const ext = extname(p).toLowerCase()
       const name = basename(p, extname(p))
+      const num = /^\s*(\d+[a-z]?)[\s._)-]+(.+)$/i.exec(name)
+      const fileTitle = num ? num[2].trim() : name
       const raw = readFileSync(p)
       let text = raw.toString('utf8')
-      // SongBeamer-Dateien sind oft Windows-1252 kodiert
+      // SongBeamer- und ältere Textdateien sind oft Windows-1252 kodiert
       if (text.includes('�')) text = new TextDecoder('windows-1252').decode(raw)
       let songs: Song[]
       if (ext === '.xml') songs = [openLyricsToSong(text, '')]
       else if (ext === '.sng') songs = [sngToSong(text, '')]
-      else songs = txtToSongs(text, name)
+      else songs = txtToSongs(text, fileTitle)
       songs = songs.filter((s) => s.sections.length)
       if (!songs.length) throw new Error('kein Liedtext gefunden')
-      for (const song of songs) imported.push(saveSong({ ...song, title: song.title || name, id: '' }))
+      for (let song of songs) {
+        song = { ...song, title: song.title || fileTitle, songbooks: song.songbooks ?? [] }
+        if (opts.songbook) {
+          // Nummer: aus eigener Mappen-Angabe, sonst aus dem Dateinamen (nur bei einem Lied pro Datei)
+          const own = song.songbooks.find((b) => !b.name || b.name === opts.songbook)?.entry
+          const entry = own || (songs.length === 1 && num ? num[1] : '')
+          song = withBook({ ...song, songbooks: song.songbooks.filter((b) => b.name && b.name !== opts.songbook) }, opts.songbook, entry)
+        } else {
+          song = { ...song, songbooks: song.songbooks.filter((b) => b.name) }
+        }
+        const dupId = existing.get(normTitle(song.title))
+        if (dupId && opts.duplicates !== 'new') {
+          const old = readSong(dupId)
+          if (old) {
+            const merged =
+              opts.duplicates === 'addToBook'
+                ? song.songbooks.reduce((acc, b) => withBook(acc, b.name, b.entry), old)
+                : { ...song, id: old.id, songbooks: song.songbooks.reduce((acc, b) => withBook(acc, b.name, b.entry), old).songbooks }
+            imported.push(saveSong(merged))
+            updated++
+            continue
+          }
+        }
+        const saved = saveSong({ ...song, id: '' })
+        existing.set(normTitle(saved.title), saved.id)
+        imported.push(saved)
+        added++
+      }
     } catch (e) {
       errors.push(`${basename(p)}: ${(e as Error).message}`)
     }
   }
-  return { imported, errors }
+  return { imported, added, updated, errors }
+}
+
+/** Mappe umbenennen oder auflösen (newName = '' entfernt die Mappe aus allen Liedern) */
+export function renameSongbook(oldName: string, newName: string): number {
+  let n = 0
+  for (const s of listSongs()) {
+    if (!s.songbooks.some((b) => b.name === oldName)) continue
+    const song = readSong(s.id)
+    if (!song) continue
+    const books = song.songbooks
+      .map((b) => (b.name === oldName ? { ...b, name: newName } : b))
+      .filter((b) => b.name)
+    saveSong({ ...song, songbooks: books.filter((b, i) => books.findIndex((x) => x.name === b.name) === i) })
+    n++
+  }
+  return n
 }
 
 // ------------------------------------------------------------------ JSON (Ereignisse, Szenen)

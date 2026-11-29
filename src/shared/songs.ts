@@ -147,6 +147,12 @@ export function songToOpenLyrics(song: Song): string {
   }
   if (song.copyright.trim()) props.push(`    <copyright>${esc(song.copyright)}</copyright>`)
   if (song.ccli.trim()) props.push(`    <ccliNo>${esc(song.ccli)}</ccliNo>`)
+  if (song.songbooks?.length)
+    props.push(
+      '    <songbooks>\n' +
+        song.songbooks.map((b) => `      <songbook name="${esc(b.name)}"${b.entry ? ` entry="${esc(b.entry)}"` : ''}/>`).join('\n') +
+        '\n    </songbooks>'
+    )
   if (song.verseOrder.length) props.push(`    <verseOrder>${esc(song.verseOrder.join(' '))}</verseOrder>`)
   if (song.keywords.trim()) props.push(`    <keywords>${esc(song.keywords)}</keywords>`)
 
@@ -214,6 +220,9 @@ export function openLyricsToSong(xml: string, id: string): Song {
     author: allTags(xml, 'author').join(', '),
     copyright: firstTag(xml, 'copyright'),
     ccli: firstTag(xml, 'ccliNo'),
+    songbooks: [...xml.matchAll(/<songbook\b([^>]*?)\/?>/gi)]
+      .map((m) => ({ name: decodeXml(/name\s*=\s*"([^"]*)"/i.exec(m[1])?.[1] ?? '').trim(), entry: decodeXml(/entry\s*=\s*"([^"]*)"/i.exec(m[1])?.[1] ?? '').trim() }))
+      .filter((b) => b.name),
     keywords: firstTag(xml, 'keywords'),
     verseOrder: order ? order.split(/\s+/).filter(Boolean) : [],
     sections,
@@ -269,6 +278,7 @@ export function sngToSong(text: string, id: string): Song {
     copyright: meta['(c)'] || '',
     ccli: meta['ccli'] || '',
     keywords: '',
+    songbooks: [],
     verseOrder: [],
     sections: sections.filter((s) => s.slides.length),
     updatedAt: new Date().toISOString()
@@ -282,6 +292,8 @@ export const SONG_TXT_TEMPLATE = `Titel: [Liedtitel]
 Autor(en): [Text: Name · Musik: Name]
 Copyright: [© Jahr Verlag]
 CCLI-Nr.: [Nummer oder leer]
+Liedermappe: [Name der Mappe oder leer]
+Nr.: [Nummer in der Mappe oder leer]
 Reihenfolge: v1 c v2 c b c e
 
 [Strophe 1]
@@ -309,9 +321,9 @@ Schluss, Folie 1
 `
 
 const HEADER_RE =
-  /^\s*(titel|title|autor\(en\)|autoren|autor|author|authors|copyright|ccli(?:[-\s]?(?:nr\.?|nummer|number|no\.?))?|reihenfolge|verse\s?order|order|stichw(?:ö|oe)rter|keywords)\s*:\s*(.*)$/i
+  /^\s*(titel|title|autor\(en\)|autoren|autor|author|authors|copyright|ccli(?:[-\s]?(?:nr\.?|nummer|number|no\.?))?|reihenfolge|verse\s?order|order|stichw(?:ö|oe)rter|keywords|liedermappe|mappe|liederbuch|songbook|nr\.?|nummer|number)\s*:\s*(.*)$/i
 
-type HeaderKey = 'title' | 'author' | 'copyright' | 'ccli' | 'order' | 'keywords'
+type HeaderKey = 'title' | 'author' | 'copyright' | 'ccli' | 'order' | 'keywords' | 'book' | 'entry'
 function headerKey(k: string): HeaderKey {
   const l = k.toLowerCase()
   if (l.startsWith('tit')) return 'title'
@@ -319,6 +331,8 @@ function headerKey(k: string): HeaderKey {
   if (l.startsWith('copy')) return 'copyright'
   if (l.startsWith('ccli')) return 'ccli'
   if (l.startsWith('stich') || l.startsWith('key')) return 'keywords'
+  if (l.includes('mappe') || l.includes('buch') || l.startsWith('songbook')) return 'book'
+  if (l.startsWith('nr') || l.startsWith('num')) return 'entry'
   return 'order'
 }
 
@@ -385,6 +399,8 @@ export function txtToSongs(text: string, fallbackTitle: string): Song[] {
         ccli: d.head.ccli ?? '',
         keywords: d.head.keywords ?? '',
         verseOrder: d.head.order ? parseVerseOrder(d.head.order) : [],
+        // Nr. ohne Mappenname: Name kommt beim Import in eine Mappe dazu
+        songbooks: d.head.book || d.head.entry ? [{ name: d.head.book ?? '', entry: d.head.entry ?? '' }] : [],
         sections: textToSections(body)
       }
     })
@@ -403,7 +419,8 @@ export function songToTxt(song: Song): string {
     `Autor(en): ${song.author}`,
     `Copyright: ${song.copyright}`,
     `CCLI-Nr.: ${song.ccli}`,
-    `Reihenfolge: ${song.verseOrder.join(' ')}`
+    `Reihenfolge: ${song.verseOrder.join(' ')}`,
+    ...(song.songbooks[0] ? [`Liedermappe: ${song.songbooks[0].name}`, `Nr.: ${song.songbooks[0].entry}`] : [])
   ]
   return `${head.join('\n')}\n\n${sectionsToText(song.sections)}\n`
 }
@@ -416,6 +433,7 @@ export function emptySong(id: string): Song {
     copyright: '',
     ccli: '',
     keywords: '',
+    songbooks: [],
     verseOrder: [],
     sections: [],
     updatedAt: new Date().toISOString()

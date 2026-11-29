@@ -6,13 +6,15 @@ import { SheetsView } from './views/SheetsView'
 import { ScenesView } from './views/ScenesView'
 import { SettingsView } from './views/SettingsView'
 import { PresentDialog } from './components/PresentDialog'
+import { CountdownView } from './views/CountdownView'
+import { formatRemaining, setCountdownState, useRemaining } from './lib/countdown'
 
-const TABS: { id: View; label: string; icon: string }[] = [
-  { id: 'show', label: 'Ablauf', icon: '▶︎' },
+/** Bereiche zum Pflegen – stehen mit etwas Abstand hinter „Ablauf & Live“ */
+const EDIT_TABS: { id: View; label: string; icon: string }[] = [
   { id: 'songs', label: 'Lieder', icon: '♪' },
   { id: 'sheets', label: 'Noten', icon: '𝄞' },
   { id: 'scenes', label: 'Szenen', icon: '▦' },
-  { id: 'settings', label: 'Einstellungen', icon: '⚙︎' }
+  { id: 'countdown', label: 'Countdown', icon: '⏱' }
 ]
 
 export function App() {
@@ -57,13 +59,21 @@ export function App() {
       <header className="topbar">
         <div className="brand">Presenter-Pro</div>
         <nav className="tabs">
-          {TABS.map((t) => (
+          <button className={`tab-live ${view === 'show' ? 'active' : ''}`} onClick={() => setView('show')} title="Ablauf zusammenstellen und live präsentieren">
+            <span className="tab-icon">▶︎</span> Ablauf & Live
+          </button>
+          <span className="tab-sep" />
+          {EDIT_TABS.map((t) => (
             <button key={t.id} className={view === t.id ? 'active' : ''} onClick={() => setView(t.id)}>
               <span className="tab-icon">{t.icon}</span> {t.label}
             </button>
           ))}
         </nav>
         <div className="topbar-right">
+          <CountdownBadge onClick={() => setView('countdown')} />
+          <button className={`tab-settings ${view === 'settings' ? 'active' : ''}`} onClick={() => setView('settings')} title="Einstellungen">
+            ⚙︎ Einstellungen
+          </button>
           {blackout && <span className="badge danger">SCHWARZ</span>}
           {hideContent && <span className="badge warn">TEXT AUS</span>}
           <button className={`present-btn ${presenting.output ? 'on' : ''}`} onClick={() => setPresentOpen(true)}>
@@ -76,10 +86,27 @@ export function App() {
         {view === 'songs' && <SongsView />}
         {view === 'sheets' && <SheetsView />}
         {view === 'scenes' && <ScenesView />}
+        {view === 'countdown' && <CountdownView />}
         {view === 'settings' && <SettingsView />}
       </main>
       {presentOpen && <PresentDialog onClose={() => setPresentOpen(false)} />}
       {toast && <div className={`toast ${toast.kind}`}>{toast.text}</div>}
     </div>
+  )
+}
+
+/** Kleine Anzeige oben, solange ein Countdown läuft */
+function CountdownBadge({ onClick }: { onClick: () => void }) {
+  const remaining = useRemaining()
+  useEffect(() => {
+    if (!window.api) return
+    void window.api.getCountdown().then(setCountdownState)
+    return window.api.onCountdown(setCountdownState)
+  }, [])
+  if (remaining === null || remaining <= 0) return null
+  return (
+    <button className="badge-btn" onClick={onClick} title="Countdown läuft">
+      ⏱ {formatRemaining(remaining)}
+    </button>
   )
 }

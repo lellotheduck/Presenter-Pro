@@ -346,3 +346,33 @@ label.num input, label.num select { width: 100%; }
 .block-row { background: var(--panel-2); border-radius: 6px; padding: 6px 8px; }
 .block-row input[type='checkbox'] { justify-self: center; }
 .settings-view { max-width: 1100px; }
+
+/* Navigation: Live vorne, Pflege-Bereiche mit Abstand, Einstellungen rechts */
+.tabs { align-items: center; }
+.tabs .tab-live { color: var(--text); font-weight: 600; }
+.tabs .tab-live.active { background: #263247; border-color: var(--accent); }
+.tab-sep { width: 1px; height: 22px; background: var(--line); margin: 0 14px 0 10px; }
+.tab-settings { background: transparent; border-color: transparent; color: var(--muted); }
+.tab-settings.active { background: var(--panel-2); color: var(--text); border-color: var(--line); }
+.badge-btn { background: #5a4010; border-color: var(--warn); color: #ffd27a; font-variant-numeric: tabular-nums; font-weight: 600; padding: 4px 10px; }
+
+/* ------------------------------------------------------------------ Countdown-Bereich */
+.countdown-view { display: grid; grid-template-columns: 1fr 380px; flex: 1; min-width: 0; }
+.cd-main { padding: 16px; gap: 14px; overflow-y: auto; background: var(--bg); }
+.cd-preview { position: relative; aspect-ratio: 16 / 9; max-height: 46vh; background: #000; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.cd-preview-hint { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+.cd-status { display: flex; align-items: center; gap: 12px; }
+.cd-time { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cd-time.running { color: var(--warn); }
+.cd-controls { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.cd-quick { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.cd-quick button { padding: 12px 4px; font-size: 15px; font-weight: 600; }
+.cd-or { color: var(--muted); margin: 0 6px; }
+.cd-side { border-right: none; border-left: 1px solid var(--line); padding: 12px; gap: 12px; overflow-y: auto; }
+.api-line { display: block; margin-top: 4px; }
+
+/* ------------------------------------------------------------------ Liedermappen */
+.panel-head.column { flex-direction: column; align-items: stretch; }
+.book-select { font-weight: 600; }
+.song-nr { display: inline-block; min-width: 34px; margin-right: 6px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.import-files { max-height: 160px; overflow-y: auto; background: var(--panel-2); border-radius: 6px; padding: 6px 8px; font-size: 12px; color: var(--muted); }
