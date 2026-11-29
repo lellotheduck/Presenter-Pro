@@ -10,7 +10,7 @@ import { networkInterfaces } from 'node:os'
 import { extname, join, normalize, resolve } from 'node:path'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { RemoteCommand, ServerInfo } from '@shared/types'
-import { getStatus, onLiveChange, getFrame, getStage } from './live'
+import { getCountdown, getStatus, onLiveChange, getFrame, getStage } from './live'
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -78,6 +78,18 @@ function parseCommand(path: string, query: URLSearchParams): RemoteCommand | nul
   if (cmd === 'goto' || cmd === 'slide') return { type: 'goto', index: Math.max(0, parseInt(value, 10) - 1) }
   if (cmd === 'item') return { type: 'item', index: Math.max(0, parseInt(value, 10) - 1) }
   if (cmd === 'scene') return { type: 'scene', name: decodeURIComponent(value) }
+  if (cmd === 'countdown') {
+    // /api/countdown/start/5 · /api/countdown/until/10:00 · /api/countdown/stop
+    const parts = path.split('/').filter(Boolean)
+    const action = (parts[1] ?? 'start').toLowerCase()
+    const v = parts[2] ?? query.get('value') ?? undefined
+    if (action === 'stop') return { type: 'countdown', action: 'stop' }
+    if (action === 'until' && v) return { type: 'countdown', action: 'until', value: v }
+    if (action === 'start') return { type: 'countdown', action: 'start', value: v }
+    if (/^\d+$/.test(action)) return { type: 'countdown', action: 'start', value: action }
+    if (/^\d{1,2}[:.]\d{2}$/.test(action)) return { type: 'countdown', action: 'until', value: action }
+    return null
+  }
   return null
 }
 
@@ -138,7 +150,7 @@ function handle(req: IncomingMessage, res: ServerResponse): void {
   }
 
   // Seiten: /output und /stage → Single-Page-App mit Hash-Route
-  const page = /^\/(output|stage)\/?$/.exec(p)?.[1]
+  const page = /^\/(output|stage|countdown)\/?$/.exec(p)?.[1]
   if (page) {
     const qs = url.search ? url.search.slice(1) : ''
     const hash = `#/${page}${qs ? '?' + qs : ''}`
@@ -169,9 +181,10 @@ function indexPage(): string {
 code{background:#262a33;padding:2px 6px;border-radius:4px}a{color:#7aa7ff}</style>
 <h1>Presenter-Pro</h1>
 <h2>OBS-Browserquelle</h2>
-<p>Ausgabe: <a href="/output">${b}/output</a><br>Transparent (z. B. Bauchbinde): <code>${b}/output?transparent=1</code><br>Bühnenansicht mit Notizen: <a href="/stage">${b}/stage</a></p>
+<p>Ausgabe: <a href="/output">${b}/output</a><br>Transparent (z. B. Bauchbinde): <code>${b}/output?transparent=1</code><br>Countdown (eigene Quelle): <a href="/countdown">${b}/countdown</a> · transparent: <code>${b}/countdown?transparent=1</code><br>Bühnenansicht mit Notizen: <a href="/stage">${b}/stage</a></p>
 <h2>Fernsteuerung (Stream Deck / Companion)</h2>
 <p>${['next', 'prev', 'nextItem', 'prevItem', 'clear', 'black', 'clearAll', 'goto/3', 'item/2', 'scene/Vollbild', 'status']
+    .concat(['countdown/start/5', 'countdown/until/10:00', 'countdown/stop'])
     .map((c) => `<code>${b}/api/${c}</code>`)
     .join('<br>')}</p>`
 }
@@ -217,6 +230,7 @@ function onSocket(ws: WebSocket): void {
   ws.send(JSON.stringify({ type: 'frame', frame: getFrame() }))
   ws.send(JSON.stringify({ type: 'stage', stage: getStage() }))
   ws.send(JSON.stringify({ type: 'status', status: getStatus() }))
+  ws.send(JSON.stringify({ type: 'countdown', countdown: getCountdown() }))
   ws.on('message', (data) => {
     try {
       const msg = JSON.parse(String(data)) as { type: string; command?: string; value?: string | number }

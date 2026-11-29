@@ -4,7 +4,7 @@ import os
 OUT = os.path.join(os.path.dirname(__file__), 'com.presenterpro.remote.sdPlugin', 'imgs')
 ICONS = {
   'next': ('▶', '#2a6fd6'), 'prev': ('◀', '#2a6fd6'), 'nextItem': ('⏭', '#3a4a66'), 'prevItem': ('⏮', '#3a4a66'),
-  'black': ('■', '#7a1f22'), 'clear': ('T', '#7a5410'), 'clearAll': ('✕', '#444a55'), 'scene': ('▦', '#5a3f8a'),
+  'black': ('■', '#7a1f22'), 'clear': ('T', '#7a5410'), 'clearAll': ('✕', '#444a55'), 'scene': ('▦', '#5a3f8a'), 'countdown': ('⏱', '#8a5a10'),
   'plugin': ('P', '#2a6fd6'), 'category': ('P', '#2a6fd6'),
 }
 FONTS = ['/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/System/Library/Fonts/Supplemental/Arial Unicode.ttf']

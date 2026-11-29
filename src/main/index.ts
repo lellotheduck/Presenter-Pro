@@ -6,7 +6,8 @@ import * as lib from './library'
 import { getSettings, saveSettings, setWebdavPassword } from './settings'
 import { closeWatchers, findLibreOffice, hasKeynote, loadPptx, saveRenderedSlides } from './pptx'
 import { baseUrl, mediaUrl, serverInfo, startServer, stopServer } from './server'
-import { setFrame, setPresenting, setStage, type RawFrame } from './live'
+import { getCountdown, refreshCountdown, setFrame, setPresenting, setStage, startCountdown, stopCountdown, type RawFrame } from './live'
+import { importBibles, listBibles, lookup } from './bible'
 import { syncNow, testConnection } from './webdav'
 
 const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL
@@ -127,6 +128,13 @@ function notifyPresentation(): void {
 // ------------------------------------------------------------------ Fernsteuerung
 
 function sendCommand(cmd: RemoteCommand): void {
+  if (typeof cmd === 'object' && cmd.type === 'countdown') {
+    if (cmd.action === 'stop') stopCountdown()
+    else if (cmd.action === 'until') startCountdown({ until: cmd.value })
+    else startCountdown({ minutes: cmd.value ? Number(cmd.value) : undefined })
+    mainWindow?.webContents.send('countdown:changed', getCountdown())
+    return
+  }
   mainWindow?.webContents.send('remote:command', cmd)
 }
 
@@ -199,6 +207,7 @@ function registerIpc(): void {
     }
     let shortcutErrors: string[] = []
     if (patch.shortcuts || patch.shortcutsEnabled !== undefined) shortcutErrors = registerShortcuts()
+    if (patch.countdown) refreshCountdown()
     if ((patch.serverPort && patch.serverPort !== before.serverPort) || (patch.allowNetwork !== undefined && patch.allowNetwork !== before.allowNetwork)) {
       await stopServer()
       await launchServer()
@@ -300,6 +309,16 @@ function registerIpc(): void {
   })
   handle('sync:test', () => testConnection())
   handle('shortcuts:register', () => registerShortcuts())
+
+  handle('bible:list', () => listBibles())
+  handle('bible:lookup', (id: string, ref: string) => lookup(id, ref))
+  handle('bible:import', (paths: string[]) => importBibles(paths))
+
+  handle('countdown:get', () => getCountdown())
+  handle('countdown:command', (cmd: RemoteCommand) => {
+    sendCommand(cmd)
+    return getCountdown()
+  })
 }
 
 async function launchServer(): Promise<void> {

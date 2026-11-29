@@ -4,6 +4,8 @@ Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen
 
 - **Ereignisse / Abläufe:** Lieder, PowerPoints, Bilder, Videos, Textfolien, Szenen und Abschnitte per Drag & Drop anordnen
 - **Liederverwaltung:** Strophen, Refrain, Bridge und Reihenfolge. Gespeichert als **OpenLyrics** (.xml), kompatibel mit OpenLP, FreeShow u. a. Import von OpenLyrics, SongBeamer (.sng) und Text.
+- **Bibelstellen:** z. B. `Joh 3,16-18` eintippen; die Verse werden eingefügt (Lutherbibel 1912 ist dabei, weitere Übersetzungen als Zefania-XML importierbar). Vorlage „Bibelstelle“ mit zwei Feldern: Verstext und Bibelstelle.
+- **Countdown:** mit eigenem OBS-Link, läuft unabhängig von der normalen Ausgabe
 - **Nextcloud:** Bibliothek im Nextcloud-Sync-Ordner ablegen oder direkt per WebDAV verbinden
 - **PowerPoint (.pptx):** bleibt mit der Original-Datei **verknüpft**. Bei Änderungen werden die Folien automatisch neu erzeugt. Sprecher-Notizen werden übernommen.
 - **Präsentationsmodus:** Ausgabe auf frei wählbarem Bildschirm, optional eine **Bühnenansicht** mit Notizen, nächster Folie, Uhr und Nachrichten auf einem weiteren Bildschirm
@@ -47,6 +49,21 @@ Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen
 
 Standard: `Ctrl+Alt+→` weiter, `Ctrl+Alt+←` zurück, `Ctrl+Alt+↓/↑` nächstes/voriges Element, `Ctrl+Alt+B` schwarz, `Ctrl+Alt+C` Text aus, `Ctrl+Alt+X` leeren. Unter *Einstellungen* änderbar.
 
+## Bibelstellen
+
+Im Ablauf auf **✝ Bibel** klicken und die Stelle eintippen. Beispiele: `Joh 3,16`, `Joh 3,16-18`, `Ps 23`, `1. Kor 13,4-7`, `Röm 8,28.31`, `Joh 3,16f`, `Joh 3,36-4,2`.
+Für jede Folie gibt es zwei Felder, **Verstext** und **Bibelstelle**. Beide kannst du frei ändern, z. B. um Text aus einer anderen Übersetzung einzufügen.
+Außerdem einstellbar: Verse pro Folie, Versnummern und die Übersetzung in der Stellenangabe.
+
+Das Aussehen legt die Szene **„Bibelstelle“** fest (Ebenen „Verstext“ und „Quellenangabe“). Unter *Szenen* kannst du Schrift, Farben, Position und Hintergrund anpassen.
+Mitgeliefert ist die Lutherbibel 1912 (gemeinfrei). Weitere Bibeln im **Zefania-XML-Format** lassen sich unter *Einstellungen → Bibeln* importieren.
+
+## Countdown
+
+Im Live-Bereich rechts startest du den Countdown für X Minuten oder bis zu einer Uhrzeit. Er hat einen **eigenen OBS-Link**: `http://127.0.0.1:5055/countdown` (transparent: `?transparent=1`).
+So läuft der Countdown in OBS, während du über die normale Ausgabe schon Folien vorbereitest oder zeigst. Mit „Auf Beamer zeigen“ (Szene „Countdown (Beamer)“) erscheint er zusätzlich auf der Leinwand.
+Texte und Schrift stellst du unter *Einstellungen → Countdown* ein. Stream Deck: Taste „Countdown“ (startet bzw. stoppt und zeigt die Restzeit), API: `countdown/start/5`, `countdown/until/10:00`, `countdown/stop`.
+
 ## OBS
 
 Browserquelle hinzufügen (1920 × 1080):
@@ -56,12 +73,13 @@ Browserquelle hinzufügen (1920 × 1080):
 | Ausgabe | `http://127.0.0.1:5055/output` |
 | Transparent (Bauchbinde) | `http://127.0.0.1:5055/output?transparent=1` |
 | Bühnenansicht | `http://127.0.0.1:5055/stage` |
+| Countdown (eigene Quelle) | `http://127.0.0.1:5055/countdown` |
 
 Für Liedtext als Bauchbinde über dem Kamerabild die Szene **„Bauchbinde (für OBS)“** live schalten und die transparente Adresse verwenden.
 
 ## Stream Deck
 
-**Elgato-Software (empfohlen):** `Presenter-Pro.streamDeckPlugin` aus dem Download doppelklicken. Danach gibt es die Kategorie *Presenter-Pro* mit den Tasten Weiter, Zurück, Nächstes/Voriges Element, Schwarzbild, Text aus, Leeren und Szene. Die Weiter-Taste zeigt die aktuelle Foliennummer an.
+**Elgato-Software (empfohlen):** `Presenter-Pro.streamDeckPlugin` aus dem Download doppelklicken. Danach gibt es die Kategorie *Presenter-Pro* mit den Tasten Weiter, Zurück, Nächstes/Voriges Element, Schwarzbild, Text aus, Leeren, Szene und Countdown. Die Weiter-Taste zeigt die aktuelle Foliennummer an.
 
 **Ohne Plugin:** Aktion *Website* mit „GET-Anfrage im Hintergrund“ und einer API-Adresse (siehe unten). Alternativ Aktion *Hotkey* mit einem globalen Tastenkürzel.
 
@@ -71,7 +89,7 @@ Für Liedtext als Bauchbinde über dem Kamerabild die Szene **„Bauchbinde (fü
 
 `GET` oder `POST` auf `http://127.0.0.1:5055/api/<befehl>`:
 
-`next`, `prev`, `nextItem`, `prevItem`, `first`, `black`, `clear`, `hideMedia`, `clearAll`, `goto/<nr>` (Folie im aktuellen Element), `item/<nr>` (Element im Ablauf), `scene/<name>`, `status`
+`next`, `prev`, `nextItem`, `prevItem`, `first`, `black`, `clear`, `hideMedia`, `clearAll`, `goto/<nr>` (Folie im aktuellen Element), `item/<nr>` (Element im Ablauf), `scene/<name>`, `countdown/start/<min>`, `countdown/until/<HH:MM>`, `countdown/stop`, `status`
 
 WebSocket: `ws://127.0.0.1:5055/ws` liefert Live-Status. Befehle sendet man so: `{"type":"command","command":"next"}`.
 

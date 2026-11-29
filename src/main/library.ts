@@ -7,7 +7,7 @@ import { basename, extname, join } from 'node:path'
 import type { EventSummary, Scene, ShowEvent, Song, SongSummary } from '@shared/types'
 import { openLyricsToSong, plainTextToSong, sngToSong, songToOpenLyrics } from '@shared/songs'
 import { defaultScenes } from '@shared/defaults'
-import { getSettings } from './settings'
+import { getSettings, saveSettings } from './settings'
 
 export const DIRS = { songs: 'Lieder', events: 'Ereignisse', scenes: 'Szenen' } as const
 
@@ -171,12 +171,17 @@ export function saveEvent(ev: ShowEvent): ShowEvent {
 export const deleteEvent = (id: string): void => rmSync(join(libDir('events'), safeId(id) + '.json'), { force: true })
 
 export function listScenes(): Scene[] {
-  let scenes = listJson<Scene>('scenes')
-  if (!scenes.length) {
-    for (const s of defaultScenes()) writeJson('scenes', s.id, s)
-    scenes = listJson<Scene>('scenes')
+  // Neue Standard-Szenen einmalig anlegen (vom Nutzer gelöschte nicht wieder)
+  const seeded = getSettings().seededScenes
+  const existing = new Set(listJson<Scene>('scenes').map((s) => s.id))
+  const added: string[] = []
+  for (const s of defaultScenes()) {
+    if (seeded.includes(s.id) && existing.size) continue
+    if (!existing.has(s.id)) writeJson('scenes', s.id, s)
+    added.push(s.id)
   }
-  return scenes.sort((a, b) => a.name.localeCompare(b.name, 'de'))
+  if (added.length) saveSettings({ seededScenes: [...seeded, ...added] })
+  return listJson<Scene>('scenes').sort((a, b) => a.name.localeCompare(b.name, 'de'))
 }
 export function saveScene(scene: Scene): Scene {
   const saved = { ...scene, updatedAt: new Date().toISOString() }

@@ -1,5 +1,6 @@
 // Rendert ein Live-Bild (Szene + Inhalt) in 1920×1080 und skaliert es in den Container.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { formatRemaining, useCountdownState, useRemaining } from '../lib/countdown'
 import type { LiveFrame, ResolvedContent, ResolvedLayer, TextStyle } from '@shared/types'
 import { DEFAULT_TEXT_STYLE } from '@shared/defaults'
 
@@ -35,6 +36,7 @@ export function OutputView({ frame, base, preview, transparent, className }: Pro
   }, [])
 
   const hasContentLayer = frame.layers.some((l) => l.type === 'content' && l.visible)
+  const inlineCaption = !frame.layers.some((l) => l.type === 'caption' && l.visible)
   const bg = transparent ? 'transparent' : '#000'
 
   return (
@@ -52,9 +54,19 @@ export function OutputView({ frame, base, preview, transparent, className }: Pro
           !l.visible ? null : l.type === 'content' ? (
             frame.hideContent ? null : (
               <LayerBox key={l.id} layer={l}>
-                <ContentFade content={frame.content} contentKey={frame.contentKey} style={l.style} fit={l.fit} base={base} ms={frame.transitionMs} preview={preview} />
+                <ContentFade content={frame.content} contentKey={frame.contentKey} style={l.style} fit={l.fit} base={base} ms={frame.transitionMs} preview={preview} inlineCaption={inlineCaption} />
               </LayerBox>
             )
+          ) : l.type === 'caption' ? (
+            frame.hideContent ? null : (
+              <LayerBox key={l.id} layer={l}>
+                <CaptionLayer frame={frame} style={l.style} base={base} />
+              </LayerBox>
+            )
+          ) : l.type === 'countdown' ? (
+            <LayerBox key={l.id} layer={l}>
+              <CountdownBlock />
+            </LayerBox>
           ) : frame.hideMedia && l.type !== 'color' && l.type !== 'text' ? null : (
             <LayerBox key={l.id} layer={l}>
               <MediaLayer layer={l} base={base} preview={preview} />
@@ -63,13 +75,56 @@ export function OutputView({ frame, base, preview, transparent, className }: Pro
         )}
         {!hasContentLayer && !frame.hideContent && (
           <div className="layer" style={{ inset: 0 }}>
-            <ContentFade content={frame.content} contentKey={frame.contentKey} style={DEFAULT_TEXT_STYLE} fit="contain" base={base} ms={frame.transitionMs} preview={preview} />
+            <ContentFade content={frame.content} contentKey={frame.contentKey} style={DEFAULT_TEXT_STYLE} fit="contain" base={base} ms={frame.transitionMs} preview={preview} inlineCaption />
           </div>
         )}
         <div className="blackout" style={{ opacity: frame.blackout ? 1 : 0, background: transparent ? 'transparent' : '#000', transitionDuration: `${frame.transitionMs}ms` }} />
       </div>
     </div>
   )
+}
+
+/** Quellenangabe (z. B. Bibelstelle) der aktuellen Folie als eigene Ebene */
+function CaptionLayer({ frame, style, base }: { frame: LiveFrame; style?: TextStyle; base: string }) {
+  const content = useMemo<ResolvedContent>(
+    () => (frame.content.kind === 'text' && frame.content.caption ? { kind: 'text', text: frame.content.caption } : { kind: 'blank' }),
+    [frame.content]
+  )
+  return <ContentFade content={content} contentKey={frame.contentKey} style={style} fit="contain" base={base} ms={frame.transitionMs} />
+}
+
+/** Countdown – Texte und Stil kommen aus den Countdown-Einstellungen */
+export function CountdownBlock() {
+  const state = useCountdownState()
+  const remaining = useRemaining()
+  if (!state) return null
+  const cfg = state.config
+  const done = remaining === 0
+  if (remaining === null) return null
+  const style = cfg.style
+  return (
+    <div className="countdown-block" style={{ padding: style.padding, background: style.boxColor || 'transparent', justifyContent: style.valign === 'top' ? 'flex-start' : style.valign === 'bottom' ? 'flex-end' : 'center', alignItems: style.align === 'left' ? 'flex-start' : style.align === 'right' ? 'flex-end' : 'center' }}>
+      {!done && cfg.title && <div style={{ ...textCss(style), fontSize: cfg.titleSize, fontWeight: 500 }}>{cfg.title}</div>}
+      <div style={{ ...textCss(style), fontVariantNumeric: 'tabular-nums' }}>{done ? cfg.endText : formatRemaining(remaining)}</div>
+    </div>
+  )
+}
+
+export function textCss(style: TextStyle): CSSProperties {
+  return {
+    fontFamily: style.fontFamily,
+    fontSize: style.fontSize,
+    fontWeight: style.fontWeight,
+    fontStyle: style.italic ? 'italic' : 'normal',
+    color: style.color,
+    textAlign: style.align,
+    lineHeight: style.lineHeight,
+    textShadow: style.shadow ? '0 4px 12px rgba(0,0,0,.85), 0 0 3px rgba(0,0,0,.9)' : 'none',
+    WebkitTextStroke: style.outline ? `${style.outline}px #000` : undefined,
+    paintOrder: 'stroke fill',
+    textTransform: style.uppercase ? 'uppercase' : 'none',
+    whiteSpace: 'pre-wrap'
+  }
 }
 
 function LayerBox({ layer, children }: { layer: ResolvedLayer; children: ReactNode }) {
@@ -139,6 +194,7 @@ function ContentFade(props: {
   base: string
   ms: number
   preview?: boolean
+  inlineCaption?: boolean
 }) {
   const [items, setItems] = useState<FadeItem[]>([{ key: props.contentKey, content: props.content, leaving: false }])
   useEffect(() => {
@@ -156,7 +212,7 @@ function ContentFade(props: {
     <>
       {items.map((it) => (
         <FadeIn key={it.key} leaving={it.leaving} ms={props.ms}>
-          <ContentRender content={it.content} style={props.style ?? DEFAULT_TEXT_STYLE} fit={props.fit} base={props.base} preview={props.preview} />
+          <ContentRender content={it.content} style={props.style ?? DEFAULT_TEXT_STYLE} fit={props.fit} base={props.base} preview={props.preview} inlineCaption={props.inlineCaption} />
         </FadeIn>
       ))}
     </>
@@ -176,11 +232,11 @@ function FadeIn({ leaving, ms, children }: { leaving: boolean; ms: number; child
   )
 }
 
-function ContentRender({ content, style, fit, base, preview }: { content: ResolvedContent; style: TextStyle; fit: ResolvedLayer['fit']; base: string; preview?: boolean }) {
+function ContentRender({ content, style, fit, base, preview, inlineCaption }: { content: ResolvedContent; style: TextStyle; fit: ResolvedLayer['fit']; base: string; preview?: boolean; inlineCaption?: boolean }) {
   const css: CSSProperties = { width: '100%', height: '100%', objectFit: fit }
   switch (content.kind) {
     case 'text':
-      return <TextBlock text={content.text} style={style} />
+      return <TextBlock text={content.text} style={style} caption={inlineCaption ? content.caption : undefined} />
     case 'image':
       return <img src={url(base, content.url)} style={css} draggable={false} />
     case 'video':
@@ -191,7 +247,7 @@ function ContentRender({ content, style, fit, base, preview }: { content: Resolv
 }
 
 /** Text mit automatischer Verkleinerung, falls er nicht in den Bereich passt */
-export function TextBlock({ text, style }: { text: string; style: TextStyle }) {
+export function TextBlock({ text, style, caption }: { text: string; style: TextStyle; caption?: string }) {
   const outer = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState(style.fontSize)
@@ -207,7 +263,7 @@ export function TextBlock({ text, style }: { text: string; style: TextStyle }) {
       i.style.fontSize = `${s}px`
     }
     setSize(s)
-  }, [text, style])
+  }, [text, style, caption])
 
   const shadow = style.shadow ? '0 4px 12px rgba(0,0,0,.85), 0 0 3px rgba(0,0,0,.9)' : 'none'
   return (
@@ -234,11 +290,13 @@ export function TextBlock({ text, style }: { text: string; style: TextStyle }) {
           WebkitTextStroke: style.outline ? `${style.outline}px #000` : undefined,
           paintOrder: 'stroke fill',
           textTransform: style.uppercase ? 'uppercase' : 'none',
+          fontStyle: style.italic ? 'italic' : 'normal',
           whiteSpace: 'pre-wrap',
           maxWidth: '100%'
         }}
       >
         {text}
+        {caption && <div style={{ fontSize: '0.6em', fontStyle: 'italic', opacity: 0.85, marginTop: '0.6em' }}>{caption}</div>}
       </div>
     </div>
   )

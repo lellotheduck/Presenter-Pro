@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { hashParams, useLiveSocket } from '../lib/useLiveSocket'
+import { formatRemaining, useRemaining } from '../lib/countdown'
 
 /** Bühnenansicht / Sprecheransicht: aktuelle + nächste Folie, Notizen, Uhr */
 export function StagePage() {
   const { stage, connected, send } = useLiveSocket()
   const [now, setNow] = useState(new Date())
   const inWindow = hashParams().get('window') === '1'
+  const remaining = useRemaining()
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000)
@@ -25,6 +27,7 @@ export function StagePage() {
     <div className="stage">
       <div className="stage-top">
         <span className="stage-item">{stage?.itemTitle || '–'}{stage && stage.slideCount > 0 && ` · ${stage.slideIndex + 1}/${stage.slideCount}`}</span>
+        {remaining !== null && remaining > 0 && <span className="stage-countdown">Countdown {formatRemaining(remaining)}</span>}
         <span className="stage-clock">{now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</span>
       </div>
       {stage?.message && <div className="stage-message">{stage.message}</div>}

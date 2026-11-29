@@ -8,12 +8,13 @@
   "license": "UNLICENSED",
   "private": true,
   "scripts": {
-    "dev": "electron-vite dev",
-    "build": "electron-vite build",
+    "dev": "npm run bibles && electron-vite dev",
+    "build": "npm run bibles && electron-vite build",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "node --test --experimental-strip-types tests/*.test.ts",
-    "dist:mac": "electron-vite build && electron-builder --mac --arm64",
-    "streamdeck": "node streamdeck/build.mjs"
+    "dist:mac": "npm run build && electron-builder --mac --arm64",
+    "streamdeck": "node streamdeck/build.mjs",
+    "bibles": "node --experimental-strip-types --no-warnings scripts/build-bibles.ts"
   },
   "dependencies": {
     "jszip": "^3.10.1",
@@ -34,6 +35,7 @@
     "react-dom": "^19.0.0",
     "typescript": "^5.7.0",
     "vite": "^8.0.0",
+    "xmlbible-lut1912": "^1.0.0",
     "zustand": "^5.0.0"
   }
 }

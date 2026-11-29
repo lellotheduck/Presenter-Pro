@@ -1,9 +1,10 @@
 // Zentraler Live-Zustand: was gerade auf den Ausgaben zu sehen ist.
-import type { LiveFrame, RawFrame, StageInfo } from '@shared/types'
+import type { CountdownState, LiveFrame, RawFrame, StageInfo } from '@shared/types'
+import { getSettings } from './settings'
 export type { RawFrame }
 
 
-type Kind = 'frame' | 'stage' | 'status'
+type Kind = 'frame' | 'stage' | 'status' | 'countdown'
 const listeners: ((kind: Kind, payload: unknown) => void)[] = []
 
 let frame: LiveFrame = {
@@ -80,6 +81,51 @@ export function getStatus(): Record<string, unknown> {
     blackout: frame.blackout,
     hideContent: frame.hideContent,
     hideMedia: frame.hideMedia,
-    sceneId: frame.sceneId
+    sceneId: frame.sceneId,
+    countdownRunning: countdownTarget !== null && countdownTarget > Date.now(),
+    countdownRemaining: countdownTarget ? Math.max(0, Math.round((countdownTarget - Date.now()) / 1000)) : 0
   }
+}
+
+// ------------------------------------------------------------------ Countdown (eigene Ausgabe, unabhängig von der Folie)
+
+let countdownTarget: number | null = null
+let countdownTimer: NodeJS.Timeout | undefined
+
+export function getCountdown(): CountdownState {
+  return { running: countdownTarget !== null && countdownTarget > Date.now(), target: countdownTarget, serverNow: Date.now(), config: getSettings().countdown }
+}
+
+function emitCountdown(): void {
+  emit('countdown', getCountdown())
+  emit('status', getStatus())
+  clearTimeout(countdownTimer)
+  // Beim Ablauf noch einmal senden (für Stream Deck / Status)
+  if (countdownTarget && countdownTarget > Date.now()) countdownTimer = setTimeout(emitCountdown, countdownTarget - Date.now() + 50)
+}
+
+/** Startet den Countdown für n Minuten oder bis zu einer Uhrzeit "HH:MM" */
+export function startCountdown(spec: { minutes?: number; until?: string }): void {
+  if (spec.until) {
+    const m = /^(\d{1,2})[:.](\d{2})$/.exec(spec.until.trim())
+    if (!m) return
+    const d = new Date()
+    d.setHours(+m[1], +m[2], 0, 0)
+    if (d.getTime() < Date.now() - 60_000) d.setDate(d.getDate() + 1)
+    countdownTarget = d.getTime()
+  } else {
+    const min = spec.minutes ?? getSettings().countdown.minutes
+    countdownTarget = Date.now() + Math.max(0, min) * 60_000
+  }
+  emitCountdown()
+}
+
+export function stopCountdown(): void {
+  countdownTarget = null
+  emitCountdown()
+}
+
+/** Nach Änderung der Countdown-Einstellungen (Texte/Stil) */
+export function refreshCountdown(): void {
+  emit('countdown', getCountdown())
 }

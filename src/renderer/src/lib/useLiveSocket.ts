@@ -1,6 +1,7 @@
 // Verbindung der Ausgabe-/Bühnenseite zum Server (funktioniert auch in OBS)
 import { useEffect, useState } from 'react'
 import type { LiveFrame, StageInfo } from '@shared/types'
+import { setCountdownState } from './countdown'
 
 export function socketUrl(): string {
   const q = new URLSearchParams(location.hash.split('?')[1] ?? '')
@@ -35,6 +36,7 @@ export function useLiveSocket(): { frame: LiveFrame | null; stage: StageInfo | n
         const msg = JSON.parse(e.data as string)
         if (msg.type === 'frame') setFrame(msg.frame)
         if (msg.type === 'stage') setStage(msg.stage)
+        if (msg.type === 'countdown') setCountdownState(msg.countdown)
       }
       socket.onclose = () => {
         setConnected(false)

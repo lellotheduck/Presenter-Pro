@@ -23,7 +23,10 @@ export function getSettings(): Settings {
       ...raw,
       webdav: { ...defaults.webdav, ...raw.webdav },
       shortcuts: { ...defaults.shortcuts, ...raw.shortcuts },
-      presentation: { ...defaults.presentation, ...raw.presentation }
+      presentation: { ...defaults.presentation, ...raw.presentation },
+      countdown: { ...defaults.countdown, ...raw.countdown, style: { ...defaults.countdown.style, ...raw.countdown?.style } },
+      // Alte Installationen: vorhandene Standard-Szenen als bereits angelegt betrachten
+      seededScenes: raw.seededScenes ?? ['vollbild', 'bauchbinde']
     }
   } catch {
     current = defaults

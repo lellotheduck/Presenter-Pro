@@ -4,7 +4,7 @@
   "Name": "Presenter-Pro",
   "Author": "Presenter-Pro",
   "Description": "Steuert Presenter-Pro: Folien weiter/zurück, Schwarzbild, Szenen – auch wenn ein anderes Programm im Vordergrund ist.",
-  "Version": "0.1.0.0",
+  "Version": "0.2.0.0",
   "SDKVersion": 2,
   "CodePath": "bin/plugin.js",
   "Icon": "imgs/plugin",
@@ -157,6 +157,23 @@
           "Image": "imgs/scene_key",
           "TitleAlignment": "bottom",
           "FontSize": "12"
+        }
+      ],
+      "PropertyInspectorPath": "pi/index.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "com.presenterpro.remote.countdown",
+      "Name": "Countdown",
+      "Tooltip": "Countdown starten/stoppen (Minuten in den Einstellungen der Taste)",
+      "Icon": "imgs/countdown",
+      "States": [
+        {
+          "Image": "imgs/countdown_key",
+          "TitleAlignment": "middle",
+          "FontSize": "16"
         }
       ],
       "PropertyInspectorPath": "pi/index.html",

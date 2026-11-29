@@ -41,8 +41,7 @@ function contentPath(c: SlideContent): string | undefined {
 
 /** Nur die Inhaltsebene der Szene (Position + Textstil), ohne Hintergründe – schnell für viele Kacheln */
 export function thumbLayers(scene: Scene | undefined): SceneLayer[] {
-  const c = scene?.layers.find((l) => l.type === 'content')
-  return c ? [c] : []
+  return scene?.layers.filter((l) => l.type === 'content' || l.type === 'caption') ?? []
 }
 
 export function SlideThumb(props: {
@@ -52,11 +51,15 @@ export function SlideThumb(props: {
   selected?: boolean
   index: number
   onClick?: () => void
+  /** alle Ebenen der Szene zeigen (Hintergrund usw.) */
+  fullScene?: boolean
 }) {
   const { slide, scene } = props
   const path = contentPath(slide.content)
-  const v = useMediaVersion([path])
-  const frame = useMemo(() => localFrame(slide.content, thumbLayers(scene), slide.id), [slide, scene, v])
+  const layers = props.fullScene ? (scene?.layers ?? []).filter((l) => l.type !== 'camera' && l.type !== 'web') : thumbLayers(scene)
+  const v = useMediaVersion([path, ...layers.map((l) => l.path)])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const frame = useMemo(() => localFrame(slide.content, layers, slide.id), [slide, scene, v, props.fullScene])
   return (
     <button className={`slide-thumb ${props.live ? 'live' : ''} ${props.selected ? 'selected' : ''}`} onClick={props.onClick} title={slide.notes || slide.label}>
       <div className="thumb-media">

@@ -10,6 +10,8 @@ import { PromptModal } from '../components/Modal'
 
 const LAYER_TYPES: { type: LayerType; label: string }[] = [
   { type: 'content', label: 'Inhalt (Folie / Liedtext)' },
+  { type: 'caption', label: 'Quellenangabe (Bibelstelle)' },
+  { type: 'countdown', label: 'Countdown' },
   { type: 'image', label: 'Bild' },
   { type: 'video', label: 'Video' },
   { type: 'color', label: 'Farbfläche' },
@@ -55,7 +57,7 @@ export function ScenesView() {
 
   const addLayer = async (type: LayerType): Promise<void> => {
     if (!draft) return
-    if (type === 'content' && draft.layers.some((l) => l.type === 'content')) return notify('Die Szene hat bereits eine Inhaltsebene.', 'error')
+    if ((type === 'content' || type === 'caption') && draft.layers.some((l) => l.type === type)) return notify('Diese Ebene gibt es in der Szene bereits.', 'error')
     let path: string | undefined
     if (type === 'image' || type === 'video') {
       const files = await window.api!.openFiles({ title: type === 'image' ? 'Bild' : 'Video', extensions: type === 'image' ? IMAGE_EXT : VIDEO_EXTS, multi: false })
@@ -76,14 +78,15 @@ export function ScenesView() {
             w: 100,
             h: 100,
             opacity: 1,
-            fit: type === 'color' ? 'fill' : 'cover',
+            fit: type === 'color' ? 'fill' : type === 'caption' || type === 'countdown' ? 'contain' : 'cover',
             path,
             loop: true,
             muted: true,
             color: '#1d3557',
             text: 'Text',
             url: 'https://',
-            style: type === 'text' ? { ...DEFAULT_TEXT_STYLE, fontSize: 48 } : undefined
+            style: type === 'text' ? { ...DEFAULT_TEXT_STYLE, fontSize: 48 } : type === 'caption' ? { ...DEFAULT_TEXT_STYLE, fontSize: 40, fontWeight: 400, align: 'right', italic: true } : undefined,
+            ...(type === 'caption' ? { y: 80, h: 14 } : {})
           }
     // Neue Ebenen unter die Inhaltsebene legen (außer Text/Kamera)
     update((s) => {
@@ -118,7 +121,7 @@ export function ScenesView() {
   const paths = draft?.layers.map((l) => l.path) ?? []
   const v = useMediaVersion(paths)
   const frame = useMemo(
-    () => (draft ? localFrame({ kind: 'text', text: 'Beispieltext für die Vorschau\nZweite Zeile' }, draft.layers, 'preview') : null),
+    () => (draft ? localFrame({ kind: 'text', text: 'Beispieltext für die Vorschau\nZweite Zeile', caption: 'Johannes 3,16' }, draft.layers, 'preview') : null),
     [draft, v]
   )
   const layer = draft?.layers.find((l) => l.id === layerId)
@@ -312,12 +315,14 @@ function LayerProps({ layer, onChange }: { layer: SceneLayer; onChange: (p: Part
           <textarea rows={3} value={layer.text ?? ''} onChange={(e) => onChange({ text: e.target.value })} />
         </>
       )}
-      {(layer.type === 'content' || layer.type === 'text') && <StyleEditor style={style} onChange={setStyle} />}
+      {layer.type === 'caption' && <p className="hint">Zeigt die Quellenangabe der aktuellen Folie, z. B. „Johannes 3,16“ bei Bibelstellen.</p>}
+      {layer.type === 'countdown' && <p className="hint">Zeigt den laufenden Countdown. Texte und Schrift stellst du unter Einstellungen → Countdown ein.</p>}
+      {(layer.type === 'content' || layer.type === 'text' || layer.type === 'caption') && <StyleEditor style={style} onChange={setStyle} />}
     </div>
   )
 }
 
-function StyleEditor({ style, onChange }: { style: TextStyle; onChange: (p: Partial<TextStyle>) => void }) {
+export function StyleEditor({ style, onChange }: { style: TextStyle; onChange: (p: Partial<TextStyle>) => void }) {
   return (
     <>
       <h4>Textstil</h4>
@@ -361,6 +366,7 @@ function StyleEditor({ style, onChange }: { style: TextStyle; onChange: (p: Part
       <div className="row gap">
         <label className="inline"><input type="checkbox" checked={style.shadow} onChange={(e) => onChange({ shadow: e.target.checked })} /> Schatten</label>
         <label className="inline"><input type="checkbox" checked={style.uppercase} onChange={(e) => onChange({ uppercase: e.target.checked })} /> GROSSBUCHSTABEN</label>
+        <label className="inline"><input type="checkbox" checked={!!style.italic} onChange={(e) => onChange({ italic: e.target.checked })} /> <i>Kursiv</i></label>
       </div>
       <label className="inline">
         <input type="checkbox" checked={!!style.boxColor} onChange={(e) => onChange({ boxColor: e.target.checked ? 'rgba(0,0,0,0.6)' : '' })} /> Hintergrundbox

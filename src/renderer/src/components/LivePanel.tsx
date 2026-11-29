@@ -4,6 +4,7 @@ import { OutputView } from './OutputView'
 import { getBase } from '../lib/media'
 import { localFrame, thumbLayers, useMediaVersion } from './SlideThumb'
 import type { Slide } from '@shared/types'
+import { CountdownBox } from './CountdownBox'
 
 export function LivePanel() {
   const store = useStore()
@@ -77,6 +78,8 @@ export function LivePanel() {
           <button className="small" onClick={() => setMessage('')}>✕</button>
         </div>
       </div>
+
+      <CountdownBox />
 
       <Clock />
     </aside>

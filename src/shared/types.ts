@@ -36,11 +36,12 @@ export interface TextStyle {
   shadow: boolean
   outline: number // px
   uppercase: boolean
+  italic?: boolean
   padding: number // px
   boxColor: string // Hintergrundbox hinter dem Text ('' = keine)
 }
 
-export type LayerType = 'content' | 'image' | 'video' | 'color' | 'text' | 'web' | 'camera'
+export type LayerType = 'content' | 'caption' | 'countdown' | 'image' | 'video' | 'color' | 'text' | 'web' | 'camera'
 
 export interface SceneLayer {
   id: string
@@ -72,7 +73,7 @@ export interface Scene {
   updatedAt: string
 }
 
-export type EventItemType = 'song' | 'pptx' | 'media' | 'text' | 'scene' | 'header'
+export type EventItemType = 'song' | 'pptx' | 'media' | 'text' | 'bible' | 'scene' | 'header'
 
 interface BaseItem {
   id: string
@@ -86,9 +87,20 @@ export interface SongItem extends BaseItem { type: 'song'; songId: string }
 export interface PptxItem extends BaseItem { type: 'pptx'; path: string }
 export interface MediaItem extends BaseItem { type: 'media'; path: string; loop: boolean }
 export interface TextItem extends BaseItem { type: 'text'; slides: { text: string; notes: string }[] }
+export interface BibleItem extends BaseItem {
+  type: 'bible'
+  /** Eingegebene Stelle, z. B. "Joh 3,16-18" */
+  reference: string
+  translation: string
+  versesPerSlide: number
+  showNumbers: boolean
+  showTranslation: boolean
+  /** Folien: Verstext + Quellenangabe (frei bearbeitbar) */
+  slides: { text: string; caption: string }[]
+}
 export interface SceneItem extends BaseItem { type: 'scene' }
 export interface HeaderItem extends BaseItem { type: 'header' }
-export type EventItem = SongItem | PptxItem | MediaItem | TextItem | SceneItem | HeaderItem
+export type EventItem = SongItem | PptxItem | MediaItem | TextItem | BibleItem | SceneItem | HeaderItem
 
 export interface ShowEvent {
   id: string
@@ -102,7 +114,7 @@ export type EventSummary = Pick<ShowEvent, 'id' | 'name' | 'date' | 'updatedAt'>
 
 /** Inhalt einer einzelnen Folie */
 export type SlideContent =
-  | { kind: 'text'; text: string }
+  | { kind: 'text'; text: string; caption?: string }
   | { kind: 'image'; path: string }
   | { kind: 'video'; path: string; loop: boolean }
   | { kind: 'blank' }
@@ -126,7 +138,7 @@ export interface PptxInfo {
 
 /** Medienreferenz, aufgelöst für die Ausgabe (URL über den lokalen Server) */
 export type ResolvedContent =
-  | { kind: 'text'; text: string }
+  | { kind: 'text'; text: string; caption?: string }
   | { kind: 'image'; url: string }
   | { kind: 'video'; url: string; loop: boolean }
   | { kind: 'blank' }
@@ -166,6 +178,7 @@ export type RemoteCommand =
   | { type: 'goto'; index: number }
   | { type: 'scene'; name: string }
   | { type: 'item'; index: number }
+  | { type: 'countdown'; action: 'start' | 'stop' | 'until'; value?: string }
 
 export interface DisplayInfo {
   id: number
@@ -203,6 +216,9 @@ export interface Settings {
   presentation: PresentationConfig
   transitionMs: number
   defaultSceneId: string | null
+  /** Standard-Szenen, die bereits einmal angelegt wurden (gelöschte nicht neu anlegen) */
+  seededScenes: string[]
+  countdown: CountdownConfig
 }
 
 export interface SyncResult { ok: boolean; downloaded: number; uploaded: number; message: string }
@@ -219,4 +235,33 @@ export interface RawFrame {
   hideContent: boolean
   hideMedia: boolean
   transitionMs: number
+}
+
+export interface CountdownConfig {
+  title: string
+  endText: string
+  minutes: number
+  style: TextStyle
+  titleSize: number
+}
+
+/** Countdown-Zustand (läuft unabhängig von der Hauptausgabe) */
+export interface CountdownState {
+  running: boolean
+  /** Zielzeitpunkt (ms seit 1970, Uhr des Presenter-Pro-Rechners) */
+  target: number | null
+  serverNow: number
+  config: CountdownConfig
+}
+
+export interface BibleInfo { id: string; name: string; short: string; builtin: boolean }
+
+export interface BibleVerse { book: number; chapter: number; verse: number; text: string }
+
+export interface BibleLookup {
+  ok: boolean
+  error?: string
+  /** formatiert, z. B. "Johannes 3,16–18" */
+  reference: string
+  verses: BibleVerse[]
 }

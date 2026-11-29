@@ -1,4 +1,4 @@
-import type { Scene, SceneLayer, Settings, TextStyle } from './types.ts'
+import type { CountdownConfig, Scene, SceneLayer, Settings, TextStyle } from './types.ts'
 
 export const DEFAULT_TEXT_STYLE: TextStyle = {
   fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif',
@@ -50,6 +50,45 @@ export function defaultScenes(): Scene[] {
       ]
     },
     {
+      id: 'bibel',
+      name: 'Bibelstelle',
+      updatedAt: now,
+      layers: [
+        { id: 'bg', name: 'Hintergrund', type: 'color', visible: true, x: 0, y: 0, w: 100, h: 100, opacity: 1, fit: 'fill', color: '#101820' },
+        contentLayer({
+          id: 'content',
+          name: 'Verstext',
+          x: 6,
+          y: 8,
+          w: 88,
+          h: 66,
+          style: { ...DEFAULT_TEXT_STYLE, fontSize: 64, fontWeight: 500, lineHeight: 1.35, padding: 20 }
+        }),
+        {
+          id: 'caption',
+          name: 'Bibelstelle',
+          type: 'caption',
+          visible: true,
+          x: 6,
+          y: 76,
+          w: 88,
+          h: 14,
+          opacity: 1,
+          fit: 'contain',
+          style: { ...DEFAULT_TEXT_STYLE, fontSize: 44, fontWeight: 400, color: '#c9d6ff', align: 'right', valign: 'top', padding: 20, italic: true }
+        }
+      ]
+    },
+    {
+      id: 'countdown',
+      name: 'Countdown (Beamer)',
+      updatedAt: now,
+      layers: [
+        { id: 'bg', name: 'Hintergrund', type: 'color', visible: true, x: 0, y: 0, w: 100, h: 100, opacity: 1, fit: 'fill', color: '#000000' },
+        { id: 'cd', name: 'Countdown', type: 'countdown', visible: true, x: 0, y: 0, w: 100, h: 100, opacity: 1, fit: 'contain' }
+      ]
+    },
+    {
       id: 'bauchbinde',
       name: 'Bauchbinde (für OBS)',
       updatedAt: now,
@@ -65,6 +104,16 @@ export function defaultScenes(): Scene[] {
       ]
     }
   ]
+}
+
+export function defaultCountdown(): CountdownConfig {
+  return {
+    title: 'Der Gottesdienst beginnt in',
+    endText: 'Herzlich willkommen!',
+    minutes: 5,
+    titleSize: 56,
+    style: { ...DEFAULT_TEXT_STYLE, fontSize: 220, fontWeight: 700, padding: 40 }
+  }
 }
 
 export function defaultSettings(libraryPath: string): Settings {
@@ -87,6 +136,8 @@ export function defaultSettings(libraryPath: string): Settings {
     },
     presentation: { outputDisplayId: null, stageDisplayId: null },
     transitionMs: 300,
-    defaultSceneId: 'vollbild'
+    defaultSceneId: 'vollbild',
+    seededScenes: [],
+    countdown: defaultCountdown()
   }
 }

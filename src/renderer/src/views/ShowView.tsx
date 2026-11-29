@@ -7,8 +7,9 @@ import { SlideThumb } from '../components/SlideThumb'
 import { LivePanel } from '../components/LivePanel'
 import { SongPicker } from '../components/SongPicker'
 import { Modal, PromptModal } from '../components/Modal'
+import { BibleModal } from '../components/BibleModal'
 
-const ICONS: Record<EventItem['type'], string> = { song: '♪', pptx: '▤', media: '▣', text: '¶', scene: '▦', header: '—' }
+const ICONS: Record<EventItem['type'], string> = { song: '♪', pptx: '▤', media: '▣', text: '¶', bible: '✝', scene: '▦', header: '—' }
 
 export function ShowView() {
   return (
@@ -27,6 +28,7 @@ function EventPanel() {
   const [prompt, setPrompt] = useState<null | 'new' | 'rename' | 'header'>(null)
   const [picker, setPicker] = useState(false)
   const [textEdit, setTextEdit] = useState(false)
+  const [bibleAdd, setBibleAdd] = useState(false)
   const [dragId, setDragId] = useState<string | null>(null)
   const [missing, setMissing] = useState<Record<string, boolean>>({})
 
@@ -154,6 +156,7 @@ function EventPanel() {
         <button onClick={() => setPicker(true)}>♪ Lied</button>
         <button onClick={() => void addPptx()}>▤ PowerPoint</button>
         <button onClick={() => void addMedia()}>▣ Bild/Video</button>
+        <button onClick={() => setBibleAdd(true)}>✝ Bibel</button>
         <button onClick={() => setTextEdit(true)}>¶ Text</button>
         <button onClick={addScene}>▦ Szene</button>
         <button onClick={() => setPrompt('header')}>— Abschnitt</button>
@@ -172,6 +175,7 @@ function EventPanel() {
           onClose={() => setPicker(false)}
         />
       )}
+      {bibleAdd && <BibleModal onSave={(it) => addItems([it])} onClose={() => setBibleAdd(false)} />}
       {textEdit && (
         <TextItemModal
           onSave={(title, slides) => addItems([{ id: newId('i'), type: 'text', title, notes: '', slides }])}
@@ -231,6 +235,7 @@ function SlidesPanel() {
         )}
         {item.type === 'song' && <button className="small" onClick={() => { useStore.setState({ view: 'songs' }); sessionStorage.setItem('editSong', item.songId) }}>Lied bearbeiten</button>}
         {item.type === 'text' && <button className="small" onClick={() => setEdit(true)}>Text bearbeiten</button>}
+        {item.type === 'bible' && <button className="small" onClick={() => setEdit(true)}>Bibelstelle bearbeiten</button>}
       </div>
       {(item.type === 'pptx' || item.type === 'media') && <div className="path-line" title={item.path} onClick={() => void window.api!.showItem(item.path)}>🔗 {item.path}</div>}
 
@@ -248,6 +253,9 @@ function SlidesPanel() {
         <textarea value={item.notes} placeholder="z. B. „Nach Strophe 2 Pause für Gebet“" onChange={(e) => patchItem({ notes: e.target.value })} rows={3} />
       </div>
 
+      {edit && item.type === 'bible' && (
+        <BibleModal initial={item} onSave={(it) => patchItem(it)} onClose={() => setEdit(false)} />
+      )}
       {edit && item.type === 'text' && (
         <TextItemModal
           initialTitle={item.title}

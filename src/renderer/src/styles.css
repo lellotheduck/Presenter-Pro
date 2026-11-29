@@ -140,12 +140,13 @@ button.chip { padding: 1px 8px; font-size: 11px; border-radius: 10px; }
 .type-media .item-icon { color: #b07cff; }
 .type-text .item-icon { color: #4cd3c2; }
 .type-scene .item-icon { color: #f5d14c; }
+.type-bible .item-icon { color: #e6c07b; }
 .item-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-warn { color: var(--warn); }
 .item-note { color: var(--muted); }
 .item-del { visibility: hidden; }
 .item-row:hover .item-del { visibility: visible; }
-.add-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px; border-top: 1px solid var(--line); }
+.add-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px; border-top: 1px solid var(--line); }
 .add-grid button { padding: 6px 4px; font-size: 12px; }
 
 .slides-panel { background: var(--bg); }
@@ -206,6 +207,7 @@ label.inline.full select { flex: 1; }
 .fade { position: absolute; inset: 0; }
 .blackout { position: absolute; inset: 0; pointer-events: none; transition-property: opacity; }
 .text-block { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
+.countdown-block { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 0.2em; }
 .layer-error { color: #f88; font-size: 30px; padding: 20px; }
 body.output-page { background: #000; cursor: default; }
 body.output-page #root { background: transparent; }
@@ -278,3 +280,22 @@ label.num input, label.num select { width: 100%; }
 .display-card.selected .display-shape { border-color: var(--accent); }
 .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #263247; border: 1px solid var(--accent); padding: 10px 18px; border-radius: 8px; z-index: 100; max-width: 70vw; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); user-select: text; }
 .toast.error { background: #3a1517; border-color: var(--live); }
+
+/* ------------------------------------------------------------------ Bibel */
+.bible-top { display: flex; gap: 16px; align-items: flex-start; }
+.bible-ref-input { font-size: 18px; padding: 8px 10px; }
+.bible-status { font-size: 12px; min-height: 18px; }
+.row.wrap { flex-wrap: wrap; }
+.bible-slides { display: flex; flex-direction: column; gap: 10px; }
+.bible-slide { display: grid; grid-template-columns: 1fr 300px; gap: 12px; align-items: start; background: var(--panel-2); border-radius: 8px; padding: 10px; }
+.bible-fields { display: flex; flex-direction: column; gap: 4px; }
+.bible-fields label { font-size: 12px; color: var(--muted); }
+.bible-preview .slide-thumb { width: 100%; pointer-events: none; }
+.thumb-label[data-group^='Bibel'] { border-top-color: #e6c07b; }
+
+/* ------------------------------------------------------------------ Countdown */
+.countdown-box { background: var(--panel-2); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.countdown-box .row { gap: 4px; }
+.countdown-time { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.countdown-time.running { color: var(--warn); }
+.stage-countdown { color: var(--warn); font-variant-numeric: tabular-nums; }

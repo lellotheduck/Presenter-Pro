@@ -66,6 +66,14 @@ export function itemSlides(item: EventItem, ctx: SlideContext): Slide[] {
         content: { kind: 'text', text: s.text },
         notes: s.notes
       }))
+    case 'bible':
+      return item.slides.map((s, i) => ({
+        id: `${item.id}:${i}`,
+        label: s.caption || `Vers ${i + 1}`,
+        group: 'Bibel',
+        content: { kind: 'text', text: s.text, caption: s.caption },
+        notes: ''
+      }))
     case 'scene':
       return [{ id: `${item.id}:0`, label: 'Szene', content: { kind: 'blank' }, notes: '' }]
     case 'header':
@@ -75,7 +83,7 @@ export function itemSlides(item: EventItem, ctx: SlideContext): Slide[] {
 
 export function slideText(s: Slide | undefined): string {
   if (!s) return ''
-  if (s.content.kind === 'text') return s.content.text
+  if (s.content.kind === 'text') return s.content.caption ? `${s.content.text}\n— ${s.content.caption}` : s.content.text
   return `[${s.label}]`
 }
 

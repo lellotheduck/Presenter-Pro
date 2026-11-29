@@ -1,5 +1,5 @@
 import type {
-  DisplayInfo, EventSummary, LiveFrame, PptxInfo, PresentationConfig, RemoteCommand, Scene,
+  BibleInfo, BibleLookup, CountdownState, DisplayInfo, EventSummary, LiveFrame, PptxInfo, PresentationConfig, RemoteCommand, Scene,
   RawFrame, ServerInfo, Settings, ShowEvent, Song, SongSummary, StageInfo, SyncResult
 } from '../shared/types'
 
@@ -47,6 +47,12 @@ export interface Api {
   serverInfo(): Promise<ServerInfo>
   syncNow(): Promise<SyncResult>
   testSync(): Promise<SyncResult>
+  listBibles(): Promise<BibleInfo[]>
+  lookupBible(id: string, ref: string): Promise<BibleLookup>
+  importBibles(paths: string[]): Promise<{ imported: BibleInfo[]; errors: string[] }>
+  getCountdown(): Promise<CountdownState>
+  countdownCommand(cmd: RemoteCommand): Promise<CountdownState>
+  onCountdown(fn: (c: CountdownState) => void): Off
   onCommand(fn: (c: RemoteCommand) => void): Off
   onLiveFrame(fn: (f: LiveFrame) => void): Off
   onPresentationChanged(fn: (s: { output: boolean; stage: boolean }) => void): Off

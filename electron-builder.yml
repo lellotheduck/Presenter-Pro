@@ -7,6 +7,9 @@ directories:
 files:
   - out/**
   - package.json
+extraResources:
+  - from: resources/bibles
+    to: bibles
 mac:
   target:
     - target: dmg

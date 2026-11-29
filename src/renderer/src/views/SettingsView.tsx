@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { ServerInfo, Settings, Shortcuts } from '@shared/types'
 import { useStore } from '../store'
+import { StyleEditor } from './ScenesView'
+import type { BibleInfo } from '@shared/types'
 
 const SHORTCUT_LABELS: Record<keyof Shortcuts, string> = {
   next: 'Weiter',
@@ -19,11 +21,19 @@ export function SettingsView() {
   const [server, setServer] = useState<ServerInfo | null>(null)
   const [tools, setTools] = useState<{ libreOffice: string | null; keynote: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [bibles, setBibles] = useState<BibleInfo[]>([])
 
   useEffect(() => {
     void window.api!.serverInfo().then(setServer)
     void window.api!.pptxTools().then(setTools)
+    void window.api!.listBibles().then(setBibles)
   }, [])
+
+  const saveCountdown = (patch: Partial<Settings['countdown']>): void => {
+    const countdown = { ...s.countdown, ...patch }
+    setS({ ...s, countdown })
+    void save({ countdown })
+  }
 
   const save = async (patch: Partial<Settings>): Promise<void> => {
     const r = await window.api!.saveSettings(patch)
@@ -118,7 +128,65 @@ export function SettingsView() {
         <UrlRow label="Ausgabe" url={`${base}/output`} copy={copy} />
         <UrlRow label="Transparent (Bauchbinde)" url={`${base}/output?transparent=1`} copy={copy} />
         <UrlRow label="Bühnenansicht" url={`${base}/stage`} copy={copy} />
+        <UrlRow label="Countdown (eigene Quelle)" url={`${base}/countdown`} copy={copy} />
+        <UrlRow label="Countdown transparent" url={`${base}/countdown?transparent=1`} copy={copy} />
         <p className="hint">Tipp: Für eine Bauchbinde in OBS die Szene „Bauchbinde (für OBS)“ live schalten und die transparente Adresse verwenden. Ton von Videos: in den Eigenschaften der Browserquelle „Audio über OBS steuern“ aktivieren.</p>
+      </section>
+
+      <section className="card">
+        <h3>Countdown</h3>
+        <p className="hint">
+          Der Countdown läuft unabhängig von den Folien und hat einen eigenen OBS-Link (siehe oben). So kannst du in OBS den Countdown zeigen und
+          gleichzeitig über die normale Ausgabe schon andere Inhalte vorbereiten oder senden. Auf dem Beamer zeigst du ihn mit der Szene „Countdown (Beamer)“.
+        </p>
+        <div className="grid2 form">
+          <div>
+            <label>Text darüber</label>
+            <input value={s.countdown.title} onChange={(e) => setS({ ...s, countdown: { ...s.countdown, title: e.target.value } })} onBlur={() => saveCountdown({})} />
+          </div>
+          <div>
+            <label>Text nach Ablauf</label>
+            <input value={s.countdown.endText} onChange={(e) => setS({ ...s, countdown: { ...s.countdown, endText: e.target.value } })} onBlur={() => saveCountdown({})} />
+          </div>
+          <div>
+            <label>Standarddauer (Minuten)</label>
+            <input type="number" min={1} value={s.countdown.minutes} onChange={(e) => setS({ ...s, countdown: { ...s.countdown, minutes: Number(e.target.value) } })} onBlur={() => saveCountdown({})} />
+          </div>
+          <div>
+            <label>Schriftgröße Text darüber</label>
+            <input type="number" min={10} value={s.countdown.titleSize} onChange={(e) => setS({ ...s, countdown: { ...s.countdown, titleSize: Number(e.target.value) } })} onBlur={() => saveCountdown({})} />
+          </div>
+        </div>
+        <div className="form">
+          <StyleEditor style={s.countdown.style} onChange={(p) => saveCountdown({ style: { ...s.countdown.style, ...p } })} />
+        </div>
+      </section>
+
+      <section className="card">
+        <h3>Bibeln</h3>
+        {bibles.map((b) => (
+          <div key={b.id} className="row gap">
+            <strong>{b.name}</strong>
+            <span className="muted">{b.short}{b.builtin ? ' · mitgeliefert' : ' · importiert'}</span>
+          </div>
+        ))}
+        <p className="hint">
+          Mitgeliefert: Lutherbibel 1912 (gemeinfrei). Weitere Übersetzungen kannst du im <b>Zefania-XML-Format</b> importieren, z. B. Schlachter 1951 oder Elberfelder 1905 (frei),
+          oder Module von Übersetzungen, für die du eine Lizenz hast. Neuere Übersetzungen wie Luther 2017 sind urheberrechtlich geschützt. Deren Text kannst du aber in die Bibelfolie einfügen.
+        </p>
+        <div>
+          <button
+            onClick={async () => {
+              const files = await window.api!.openFiles({ title: 'Bibel (Zefania XML)', extensions: ['xml'], multi: true })
+              if (!files.length) return
+              const r = await window.api!.importBibles(files)
+              setBibles(await window.api!.listBibles())
+              notify(`${r.imported.length} Bibel(n) importiert${r.errors.length ? ` – ${r.errors.join('; ')}` : ''}`, r.errors.length ? 'error' : 'info')
+            }}
+          >
+            Bibel importieren …
+          </button>
+        </div>
       </section>
 
       <section className="card">
@@ -129,7 +197,7 @@ export function SettingsView() {
         </p>
         <p className="hint"><b>Bitfocus Companion:</b> Modul „Generic HTTP“ → GET-Anfrage auf die Adressen unten.</p>
         <div className="api-list">
-          {['next', 'prev', 'nextItem', 'prevItem', 'black', 'clear', 'clearAll', 'goto/1', 'item/1', 'scene/Vollbild', 'status'].map((c) => (
+          {['next', 'prev', 'nextItem', 'prevItem', 'black', 'clear', 'clearAll', 'goto/1', 'item/1', 'scene/Vollbild', 'countdown/start/5', 'countdown/until/10:00', 'countdown/stop', 'status'].map((c) => (
             <UrlRow key={c} label="" url={`${base}/api/${c}`} copy={copy} />
           ))}
         </div>

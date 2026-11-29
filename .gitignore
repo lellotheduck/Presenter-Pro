@@ -5,3 +5,4 @@ streamdeck/dist/
 .DS_Store
 *.log
 streamdeck/com.presenterpro.remote.sdPlugin/bin/
+resources/bibles/
