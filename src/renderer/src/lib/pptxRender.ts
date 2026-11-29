@@ -21,7 +21,7 @@ export function loadPptxSlides(path: string, force = false, onProgress?: (msg: s
 
 async function doLoad(path: string, force: boolean, onProgress?: (msg: string) => void): Promise<PptxInfo> {
   const api = window.api!
-  onProgress?.('Konvertiere PowerPoint …')
+  onProgress?.('Folien werden aus der PowerPoint-Datei erzeugt …')
   const r = await api.loadPptx(path, force)
   if (r.status === 'ready') return r.info
   if (r.status === 'error') return { path, mtimeMs: 0, slides: [], error: r.error }
@@ -46,5 +46,7 @@ async function doLoad(path: string, force: boolean, onProgress?: (msg: string) =
     page.cleanup()
   }
   await pdf.destroy()
-  return api.savePptx(path, r.mtimeMs, r.notes, pngs)
+  // Je nach Programm sind ausgeblendete Folien im PDF enthalten oder nicht – passende Notizen wählen
+  const notes = pngs.length === r.notes.length ? r.notes : pngs.length === r.notesAll.length ? r.notesAll : r.notes
+  return api.savePptx(path, r.mtimeMs, notes, pngs)
 }

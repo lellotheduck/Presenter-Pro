@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import type { DisplayInfo, PresentationConfig, RemoteCommand, Settings, StageInfo } from '@shared/types'
 import * as lib from './library'
 import { getSettings, saveSettings, setWebdavPassword } from './settings'
-import { closeWatchers, findLibreOffice, hasKeynote, loadPptx, saveRenderedSlides } from './pptx'
+import { availableConverters, closeWatchers, findLibreOffice, hasKeynote, hasPowerPoint, loadPptx, POWERPOINT_APP, saveRenderedSlides } from './pptx'
+import { execFile } from 'node:child_process'
 import { baseUrl, mediaUrl, serverInfo, startServer, stopServer } from './server'
 import { getCountdown, refreshCountdown, setFrame, setPresenting, setStage, startCountdown, stopCountdown, type RawFrame } from './live'
 import { importBibles, listBibles, lookup } from './bible'
@@ -279,7 +280,10 @@ function registerIpc(): void {
   handle('pptx:save', (path: string, mtimeMs: number, notes: string[], pngs: Uint8Array[]) =>
     saveRenderedSlides(path, mtimeMs, notes, pngs)
   )
-  handle('pptx:tools', () => ({ libreOffice: findLibreOffice(), keynote: hasKeynote() }))
+  handle('pptx:tools', () => ({ libreOffice: findLibreOffice(), keynote: hasKeynote(), powerpoint: hasPowerPoint(), order: availableConverters() }))
+  handle('pptx:openInPowerPoint', (p: string) =>
+    hasPowerPoint() ? new Promise<void>((r) => execFile('/usr/bin/open', ['-a', POWERPOINT_APP, p], () => r())) : shell.openPath(p)
+  )
 
   handle('media:urls', (paths: string[]) => ({
     base: baseUrl(),

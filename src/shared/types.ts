@@ -209,6 +209,8 @@ export interface Settings {
   storageMode: 'folder' | 'webdav'
   webdav: { url: string; username: string; remotePath: string; hasPassword: boolean; autoSync: boolean }
   libreOfficePath: string
+  /** Womit PowerPoint-Dateien umgewandelt werden */
+  pptxConverter: 'auto' | 'powerpoint' | 'keynote' | 'libreoffice'
   serverPort: number
   allowNetwork: boolean
   shortcutsEnabled: boolean

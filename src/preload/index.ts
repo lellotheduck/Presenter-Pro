@@ -34,6 +34,7 @@ const api = {
   loadPptx: invoke('pptx:load'),
   savePptx: invoke('pptx:save'),
   pptxTools: invoke('pptx:tools'),
+  openInPowerPoint: invoke('pptx:openInPowerPoint'),
   mediaUrls: invoke('media:urls'),
   askCamera: invoke('media:askCamera'),
   setLive: invoke('live:set'),

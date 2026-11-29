@@ -4,7 +4,7 @@
 import { app, BrowserWindow } from 'electron'
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import JSZip from 'jszip'
@@ -16,7 +16,7 @@ interface Meta { mtimeMs: number; notes: string[]; count: number }
 
 export type PptxLoadResult =
   | { status: 'ready'; info: PptxInfo }
-  | { status: 'render'; pdfPath: string; mtimeMs: number; notes: string[] }
+  | { status: 'render'; pdfPath: string; mtimeMs: number; notes: string[]; notesAll: string[] }
   | { status: 'error'; error: string }
 
 const cacheRoot = (): string => join(app.getPath('userData'), 'cache', 'pptx')
@@ -55,9 +55,10 @@ export async function loadPptx(path: string, force = false): Promise<PptxLoadRes
   try {
     rmSync(dir, { recursive: true, force: true })
     mkdirSync(dir, { recursive: true })
-    if (/\.pdf$/i.test(path)) return { status: 'render', pdfPath: path, mtimeMs: st.mtimeMs, notes: [] }
-    const [pdfPath, notes] = await Promise.all([convertToPdf(path, dir), /\.pptx$/i.test(path) ? extractNotes(path).catch(() => []) : Promise.resolve([])])
-    return { status: 'render', pdfPath, mtimeMs: st.mtimeMs, notes }
+    if (/\.pdf$/i.test(path)) return { status: 'render', pdfPath: path, mtimeMs: st.mtimeMs, notes: [], notesAll: [] }
+    const empty = { visible: [] as string[], all: [] as string[] }
+    const [pdfPath, notes] = await Promise.all([convertToPdf(path, dir), /\.pptx$/i.test(path) ? extractNotes(path).catch(() => empty) : Promise.resolve(empty)])
+    return { status: 'render', pdfPath, mtimeMs: st.mtimeMs, notes: notes.visible, notesAll: notes.all }
   } catch (e) {
     return { status: 'error', error: (e as Error).message }
   }
@@ -102,61 +103,133 @@ export function hasKeynote(): boolean {
   return process.platform === 'darwin' && existsSync('/Applications/Keynote.app')
 }
 
+export const POWERPOINT_APP = '/Applications/Microsoft PowerPoint.app'
+export function hasPowerPoint(): boolean {
+  return process.platform === 'darwin' && existsSync(POWERPOINT_APP)
+}
+
+export type Converter = 'powerpoint' | 'keynote' | 'libreoffice'
+
+/** Welche Konverter sind verfügbar – in der Reihenfolge, in der sie probiert werden */
+export function availableConverters(): Converter[] {
+  const pref = getSettings().pptxConverter
+  const all: Converter[] = []
+  if (hasPowerPoint()) all.push('powerpoint')
+  if (hasKeynote()) all.push('keynote')
+  if (findLibreOffice()) all.push('libreoffice')
+  if (pref && pref !== 'auto') return all.includes(pref) ? [pref, ...all.filter((c) => c !== pref)] : all
+  return all
+}
+
 async function convertToPdf(path: string, outDir: string): Promise<string> {
-  const soffice = findLibreOffice()
-  if (soffice) {
-    const profile = pathToFileURL(join(app.getPath('userData'), 'libreoffice-profile')).href
-    await run(soffice, [`-env:UserInstallation=${profile}`, '--headless', '--norestore', '--convert-to', 'pdf', '--outdir', outDir, path])
-    const pdf = readdirSync(outDir).find((f) => f.toLowerCase().endsWith('.pdf'))
-    if (!pdf) throw new Error('LibreOffice hat kein PDF erzeugt.')
-    return join(outDir, pdf)
+  const converters = availableConverters()
+  if (!converters.length) {
+    throw new Error(
+      'Für den PowerPoint-Import wird Microsoft PowerPoint, Keynote oder LibreOffice benötigt.'
+    )
   }
-  if (hasKeynote()) {
-    const out = join(outDir, 'slides.pdf')
-    const script = `
-      on run argv
-        set inFile to POSIX file (item 1 of argv)
-        set outFile to POSIX file (item 2 of argv)
-        tell application "Keynote"
-          set doc to open inFile
-          export doc to outFile as PDF with properties {PDF image quality:Best, skipped slides:false}
-          close doc saving no
-        end tell
-      end run`
-    await run('/usr/bin/osascript', ['-e', script, path, out])
-    if (!existsSync(out)) throw new Error('Keynote hat kein PDF erzeugt.')
-    return out
+  const errors: string[] = []
+  for (const c of converters) {
+    try {
+      if (c === 'powerpoint') return await viaPowerPoint(path, outDir)
+      if (c === 'keynote') return await viaKeynote(path, outDir)
+      return await viaLibreOffice(path, outDir)
+    } catch (e) {
+      errors.push(`${c}: ${(e as Error).message}`)
+    }
   }
-  throw new Error(
-    'Für den PowerPoint-Import wird LibreOffice (kostenlos, libreoffice.org) oder Keynote benötigt. ' +
-      'Bitte installieren oder den Pfad in den Einstellungen angeben.'
-  )
+  throw new Error(`Umwandlung fehlgeschlagen.\n${errors.join('\n')}`)
+}
+
+/**
+ * Microsoft PowerPoint (per AppleScript) speichert die Präsentation als PDF.
+ * PowerPoint ist „sandboxed“ und darf nur in seinen eigenen Ordner schreiben –
+ * deshalb landet das PDF zuerst dort und wird dann in unseren Cache kopiert.
+ * Ist die Datei in PowerPoint schon geöffnet, bleibt sie offen; startet PowerPoint
+ * nur für die Umwandlung, wird es danach wieder beendet.
+ */
+async function viaPowerPoint(path: string, outDir: string): Promise<string> {
+  const ppDocs = join(app.getPath('home'), 'Library/Containers/com.microsoft.Powerpoint/Data/Documents')
+  const tmpName = `presenter-pro-${createHash('sha1').update(path + Date.now()).digest('hex').slice(0, 10)}.pdf`
+  const ppOut = join(ppDocs, tmpName)
+  const script = `
+    on run argv
+      set inPath to item 1 of argv
+      set outPath to item 2 of argv
+      set wasRunning to application "Microsoft PowerPoint" is running
+      tell application "Microsoft PowerPoint"
+        set countBefore to count of presentations
+        open (POSIX file inPath)
+        delay 0.5
+        set pres to active presentation
+        set openedByUs to ((count of presentations) > countBefore)
+        try
+          save pres in outPath as save as PDF
+        on error
+          save pres in ((POSIX file outPath) as text) as save as PDF
+        end try
+        if openedByUs then close pres saving no
+        if (not wasRunning) and ((count of presentations) = 0) then quit
+      end tell
+    end run`
+  await run('/usr/bin/osascript', ['-e', script, path, ppOut], 240_000)
+  // PowerPoint schreibt manchmal leicht verzögert
+  for (let i = 0; i < 20 && !existsSync(ppOut); i++) await new Promise((r) => setTimeout(r, 250))
+  if (!existsSync(ppOut)) throw new Error('PowerPoint hat kein PDF erzeugt.')
+  const out = join(outDir, 'slides.pdf')
+  copyFileSync(ppOut, out)
+  rmSync(ppOut, { force: true })
+  return out
+}
+
+async function viaKeynote(path: string, outDir: string): Promise<string> {
+  const out = join(outDir, 'slides.pdf')
+  const script = `
+    on run argv
+      set inFile to POSIX file (item 1 of argv)
+      set outFile to POSIX file (item 2 of argv)
+      tell application "Keynote"
+        set doc to open inFile
+        export doc to outFile as PDF with properties {PDF image quality:Best, skipped slides:false}
+        close doc saving no
+      end tell
+    end run`
+  await run('/usr/bin/osascript', ['-e', script, path, out])
+  if (!existsSync(out)) throw new Error('Keynote hat kein PDF erzeugt.')
+  return out
+}
+
+async function viaLibreOffice(path: string, outDir: string): Promise<string> {
+  const soffice = findLibreOffice()!
+  const profile = pathToFileURL(join(app.getPath('userData'), 'libreoffice-profile')).href
+  await run(soffice, [`-env:UserInstallation=${profile}`, '--headless', '--norestore', '--convert-to', 'pdf', '--outdir', outDir, path])
+  const pdf = readdirSync(outDir).find((f) => f.toLowerCase().endsWith('.pdf'))
+  if (!pdf) throw new Error('LibreOffice hat kein PDF erzeugt.')
+  return join(outDir, pdf)
 }
 
 /** Liest die Sprecher-Notizen in Folienreihenfolge (ausgeblendete Folien werden übersprungen) */
-export async function extractNotes(path: string): Promise<string[]> {
+export async function extractNotes(path: string): Promise<{ visible: string[]; all: string[] }> {
   const zip = await JSZip.loadAsync(readFileSync(path))
   const read = async (p: string): Promise<string> => (await zip.file(p)?.async('string')) ?? ''
   const pres = await read('ppt/presentation.xml')
   const presRels = parseRels(await read('ppt/_rels/presentation.xml.rels'))
   const ids = [...pres.matchAll(/<p:sldId\b[^>]*r:id="([^"]+)"/g)].map((m) => m[1])
   const notes: string[] = []
+  const all: string[] = []
   for (const rid of ids) {
     const target = presRels.get(rid)
     if (!target) continue
     const slidePath = join('ppt', target).replace(/\\/g, '/')
     const slideXml = await read(slidePath)
-    if (/<p:sld\b[^>]*\bshow="(0|false)"/.test(slideXml)) continue
+    const hidden = /<p:sld\b[^>]*\bshow="(0|false)"/.test(slideXml)
     const rels = parseRels(await read(join(dirname(slidePath), '_rels', basename(slidePath) + '.rels').replace(/\\/g, '/')))
     const notesTarget = [...rels.entries()].find(([, t]) => /notesSlide/i.test(t))?.[1]
-    if (!notesTarget) {
-      notes.push('')
-      continue
-    }
-    const notesXml = await read(join(dirname(slidePath), notesTarget).replace(/\\/g, '/'))
-    notes.push(notesText(notesXml))
+    const text = notesTarget ? notesText(await read(join(dirname(slidePath), notesTarget).replace(/\\/g, '/'))) : ''
+    all.push(text)
+    if (!hidden) notes.push(text)
   }
-  return notes
+  return { visible: notes, all }
 }
 
 function parseRels(xml: string): Map<string, string> {

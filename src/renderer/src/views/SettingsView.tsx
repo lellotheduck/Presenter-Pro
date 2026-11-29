@@ -3,6 +3,7 @@ import type { ServerInfo, Settings, Shortcuts } from '@shared/types'
 import { useStore } from '../store'
 import { StyleEditor } from './ScenesView'
 import type { BibleInfo } from '@shared/types'
+import type { PptxTools } from '../../../preload/api'
 
 const SHORTCUT_LABELS: Record<keyof Shortcuts, string> = {
   next: 'Weiter',
@@ -19,7 +20,7 @@ export function SettingsView() {
   const [s, setS] = useState<Settings>(settings!)
   const [pw, setPw] = useState('')
   const [server, setServer] = useState<ServerInfo | null>(null)
-  const [tools, setTools] = useState<{ libreOffice: string | null; keynote: boolean } | null>(null)
+  const [tools, setTools] = useState<PptxTools | null>(null)
   const [busy, setBusy] = useState(false)
   const [bibles, setBibles] = useState<BibleInfo[]>([])
 
@@ -233,21 +234,30 @@ export function SettingsView() {
 
       <section className="card">
         <h3>PowerPoint-Import</h3>
-        <p>
-          {tools?.libreOffice ? (
-            <span className="ok">✓ LibreOffice gefunden: <code>{tools.libreOffice}</code></span>
-          ) : tools?.keynote ? (
-            <span className="ok">✓ Keynote wird verwendet (für beste Ergebnisse LibreOffice installieren)</span>
-          ) : (
-            <span className="danger-text">✗ Kein Konverter gefunden – bitte LibreOffice installieren (kostenlos von libreoffice.org).</span>
-          )}
+        <p className="hint">
+          PowerPoint-Dateien bleiben mit dem Original verknüpft. Speicherst du die Datei in PowerPoint, werden die Folien hier automatisch neu erzeugt. Sprecher-Notizen werden übernommen.
         </p>
-        <p className="hint">PowerPoint-Dateien bleiben mit dem Original verknüpft: Wird die Datei geändert, werden die Folien automatisch neu erzeugt. Sprecher-Notizen werden übernommen.</p>
-        <label>Eigener Pfad zu LibreOffice (optional)</label>
-        <div className="row gap">
-          <input className="grow" value={s.libreOfficePath} placeholder="/Applications/LibreOffice.app/Contents/MacOS/soffice" onChange={(e) => setS({ ...s, libreOfficePath: e.target.value })} />
-          <button onClick={() => void save({ libreOfficePath: s.libreOfficePath }).then(() => window.api!.pptxTools().then(setTools))}>Übernehmen</button>
+        <div className="converter-list">
+          <div>{tools?.powerpoint ? <span className="ok">✓ Microsoft PowerPoint gefunden</span> : <span className="muted">– Microsoft PowerPoint nicht gefunden</span>}</div>
+          <div>{tools?.keynote ? <span className="ok">✓ Keynote gefunden</span> : <span className="muted">– Keynote nicht gefunden</span>}</div>
+          <div>{tools?.libreOffice ? <span className="ok">✓ LibreOffice gefunden</span> : <span className="muted">– LibreOffice nicht installiert (nicht nötig, wenn PowerPoint da ist)</span>}</div>
         </div>
+        {tools && !tools.order.length && <p className="danger-text">Kein Programm zum Umwandeln gefunden. Bitte Microsoft PowerPoint installieren.</p>}
+        <label className="inline">
+          Umwandeln mit
+          <select value={s.pptxConverter} onChange={(e) => void save({ pptxConverter: e.target.value as typeof s.pptxConverter }).then(() => window.api!.pptxTools().then(setTools))}>
+            <option value="auto">Automatisch ({tools?.order[0] === 'powerpoint' ? 'PowerPoint' : tools?.order[0] === 'keynote' ? 'Keynote' : tools?.order[0] === 'libreoffice' ? 'LibreOffice' : '–'})</option>
+            <option value="powerpoint">Microsoft PowerPoint</option>
+            <option value="keynote">Keynote</option>
+            <option value="libreoffice">LibreOffice</option>
+          </select>
+        </label>
+        {tools?.powerpoint && (
+          <p className="hint">
+            Beim ersten Import fragt macOS, ob Presenter-Pro „Microsoft PowerPoint steuern“ darf. Bitte <b>OK</b> klicken. Falls PowerPoint nach dem Zugriff auf
+            einen Ordner fragt, auf <b>Zugriff gewähren</b> klicken. Später ändern kannst du das unter Systemeinstellungen → Datenschutz &amp; Sicherheit → Automation.
+          </p>
+        )}
       </section>
 
       <section className="card">

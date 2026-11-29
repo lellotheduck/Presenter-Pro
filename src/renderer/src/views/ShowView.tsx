@@ -227,7 +227,7 @@ function SlidesPanel() {
         {item.type === 'pptx' && (
           <>
             <button className="small" onClick={() => void store.ensureItemLoaded(item, true)} title="Folien neu aus der Original-Datei erzeugen">↻ Aktualisieren</button>
-            <button className="small" onClick={() => void window.api!.openPath(item.path)} title={item.path}>In PowerPoint öffnen</button>
+            <button className="small" onClick={() => void window.api!.openInPowerPoint(item.path)} title={item.path}>In PowerPoint öffnen</button>
           </>
         )}
         {item.type === 'media' && (

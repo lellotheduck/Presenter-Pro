@@ -5,10 +5,12 @@ import type {
 
 export type PptxLoadResult =
   | { status: 'ready'; info: PptxInfo }
-  | { status: 'render'; pdfPath: string; mtimeMs: number; notes: string[] }
+  | { status: 'render'; pdfPath: string; mtimeMs: number; notes: string[]; notesAll: string[] }
   | { status: 'error'; error: string }
 
 type Off = () => void
+
+export interface PptxTools { libreOffice: string | null; keynote: boolean; powerpoint: boolean; order: ('powerpoint' | 'keynote' | 'libreoffice')[] }
 
 export interface Api {
   platform: string
@@ -36,7 +38,8 @@ export interface Api {
   openExternal(url: string): Promise<void>
   loadPptx(path: string, force?: boolean): Promise<PptxLoadResult>
   savePptx(path: string, mtimeMs: number, notes: string[], pngs: Uint8Array[]): Promise<PptxInfo>
-  pptxTools(): Promise<{ libreOffice: string | null; keynote: boolean }>
+  pptxTools(): Promise<PptxTools>
+  openInPowerPoint(path: string): Promise<void>
   mediaUrls(paths: string[]): Promise<{ base: string; urls: Record<string, string> }>
   askCamera(): Promise<boolean>
   setLive(raw: RawFrame, stage: StageInfo): Promise<LiveFrame>

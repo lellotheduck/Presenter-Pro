@@ -7,7 +7,7 @@ Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen
 - **Bibelstellen:** z. B. `Joh 3,16-18` eintippen; die Verse werden eingefügt (Lutherbibel 1912 ist dabei, weitere Übersetzungen als Zefania-XML importierbar). Vorlage „Bibelstelle“ mit zwei Feldern: Verstext und Bibelstelle.
 - **Countdown:** mit eigenem OBS-Link, läuft unabhängig von der normalen Ausgabe
 - **Nextcloud:** Bibliothek im Nextcloud-Sync-Ordner ablegen oder direkt per WebDAV verbinden
-- **PowerPoint (.pptx):** bleibt mit der Original-Datei **verknüpft**. Bei Änderungen werden die Folien automatisch neu erzeugt. Sprecher-Notizen werden übernommen.
+- **PowerPoint (.pptx):** Die Folien werden mit Microsoft PowerPoint erzeugt. Die Datei bleibt mit dem Original **verknüpft**. Bei Änderungen werden die Folien automatisch neu erzeugt. Sprecher-Notizen werden übernommen.
 - **Präsentationsmodus:** Ausgabe auf frei wählbarem Bildschirm, optional eine **Bühnenansicht** mit Notizen, nächster Folie, Uhr und Nachrichten auf einem weiteren Bildschirm
 - **Szenen (wie OBS):** Ebenen aus Bild, Video, Farbe, Text, Webseite und Kamera, dazu die Inhaltsebene mit eigenem Textstil (z. B. Bauchbinde)
 - **OBS-Ausgabe:** als Browserquelle, auch transparent
@@ -19,12 +19,13 @@ Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen
 
 1. Unter **Actions** (letzter erfolgreicher Lauf → *Artifacts*) oder unter **Releases** die Datei `Presenter-Pro-x.y.z-arm64.dmg` herunterladen.
 2. DMG öffnen und Presenter-Pro in den Programme-Ordner ziehen.
-3. **Erster Start:** Die App ist nicht bei Apple notarisiert (dafür wäre ein kostenpflichtiges Entwicklerkonto nötig). Deshalb beim ersten Mal **Rechtsklick auf die App → Öffnen → Öffnen**.
-   Meldet macOS „beschädigt“, einmal im Terminal ausführen:
-   ```bash
-   xattr -cr /Applications/Presenter-Pro.app
-   ```
-4. Für den PowerPoint-Import **LibreOffice** installieren (kostenlos, <https://www.libreoffice.org>). Ohne LibreOffice wird Keynote verwendet, falls es vorhanden ist.
+3. **Erster Start:** Die App ist nicht bei Apple beglaubigt, dafür wäre ein kostenpflichtiges Entwicklerkonto nötig. macOS meldet deshalb „Presenter-Pro nicht geöffnet“.
+   - Auf **Fertig** klicken, dann **Systemeinstellungen → Datenschutz & Sicherheit** öffnen, ganz nach unten scrollen und bei „Presenter-Pro wurde blockiert“ auf **Dennoch öffnen** klicken.
+   - Oder einmal im Terminal:
+     ```bash
+     xattr -cr /Applications/Presenter-Pro.app
+     ```
+4. **PowerPoint-Import:** Die App nutzt dein installiertes **Microsoft PowerPoint**, um die Folien zu erzeugen. Beim ersten Mal fragt macOS, ob Presenter-Pro „Microsoft PowerPoint steuern“ darf: **OK** klicken. Ohne PowerPoint geht es auch mit Keynote oder LibreOffice.
 
 ## Erste Schritte
 

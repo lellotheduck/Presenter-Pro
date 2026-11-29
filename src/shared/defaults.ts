@@ -122,6 +122,7 @@ export function defaultSettings(libraryPath: string): Settings {
     storageMode: 'folder',
     webdav: { url: '', username: '', remotePath: '/PresenterPro', hasPassword: false, autoSync: true },
     libreOfficePath: '',
+    pptxConverter: 'auto',
     serverPort: 5055,
     allowNetwork: false,
     shortcutsEnabled: true,

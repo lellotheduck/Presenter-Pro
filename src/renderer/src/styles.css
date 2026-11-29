@@ -299,3 +299,5 @@ label.num input, label.num select { width: 100%; }
 .countdown-time { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .countdown-time.running { color: var(--warn); }
 .stage-countdown { color: var(--warn); font-variant-numeric: tabular-nums; }
+
+.converter-list { display: flex; flex-direction: column; gap: 2px; }
