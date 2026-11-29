@@ -1,5 +1,5 @@
 import type {
-  BibleInfo, BibleLookup, CountdownState, DisplayInfo, EventSummary, LiveFrame, PptxInfo, PresentationConfig, RemoteCommand, Scene,
+  BibleInfo, BibleLookup, SheetBook, SheetSongSummary, CountdownState, DisplayInfo, EventSummary, LiveFrame, PptxInfo, PresentationConfig, RemoteCommand, Scene,
   RawFrame, ServerInfo, Settings, ShowEvent, Song, SongSummary, StageInfo, SyncResult
 } from '../shared/types'
 
@@ -52,6 +52,14 @@ export interface Api {
   serverInfo(): Promise<ServerInfo>
   syncNow(): Promise<SyncResult>
   testSync(): Promise<SyncResult>
+  listSheetBooks(): Promise<SheetBook[]>
+  listSheetSongs(): Promise<SheetSongSummary[]>
+  getSheetBook(id: string): Promise<SheetBook | null>
+  saveSheetBook(b: SheetBook): Promise<SheetBook>
+  deleteSheetBook(id: string): Promise<void>
+  importSheetPdf(path: string): Promise<{ id: string; pdfPath: string }>
+  sheetPageStatus(id: string, pages: number[]): Promise<{ pdfPath: string; have: Record<number, string>; missing: number[] }>
+  saveSheetPages(id: string, entries: { page: number; png: Uint8Array }[]): Promise<Record<number, string>>
   listBibles(): Promise<BibleInfo[]>
   lookupBible(id: string, ref: string): Promise<BibleLookup>
   importBibles(paths: string[]): Promise<{ imported: BibleInfo[]; errors: string[] }>

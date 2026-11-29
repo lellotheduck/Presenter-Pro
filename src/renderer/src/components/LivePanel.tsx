@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { liveItem, useStore } from '../store'
 import { OutputView } from './OutputView'
 import { getBase } from '../lib/media'
-import { localFrame, thumbLayers, useMediaVersion } from './SlideThumb'
+import { contentPaths, localFrame, thumbLayers, useMediaVersion } from './SlideThumb'
 import type { Slide } from '@shared/types'
 import { CountdownBox } from './CountdownBox'
 
@@ -27,8 +27,7 @@ export function LivePanel() {
   }, [item, live, slides, store.event, store.songs, store.pptx])
 
   const scene = scenes.find((s) => s.id === activeSceneId)
-  const nextPath = next && (next.content.kind === 'image' || next.content.kind === 'video') ? next.content.path : undefined
-  const v = useMediaVersion([nextPath])
+  const v = useMediaVersion(next ? contentPaths(next.content) : [])
   const nextFrame = useMemo(() => (next ? localFrame(next.content, thumbLayers(scene), next.id) : null), [next, scene, v])
   const notes = [item?.notes, current?.notes].filter(Boolean).join('\n\n')
 

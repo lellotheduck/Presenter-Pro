@@ -89,6 +89,15 @@ export function defaultScenes(): Scene[] {
       ]
     },
     {
+      id: 'noten',
+      name: 'Noten',
+      updatedAt: now,
+      layers: [
+        { id: 'bg', name: 'Hintergrund (weiß)', type: 'color', visible: true, x: 0, y: 0, w: 100, h: 100, opacity: 1, fit: 'fill', color: '#ffffff' },
+        contentLayer({ id: 'content', name: 'Noten', x: 1.5, y: 2, w: 97, h: 96 })
+      ]
+    },
+    {
       id: 'bauchbinde',
       name: 'Bauchbinde (für OBS)',
       updatedAt: now,
@@ -136,6 +145,7 @@ export function defaultSettings(libraryPath: string): Settings {
       clearAll: 'Control+Alt+X'
     },
     presentation: { outputDisplayId: null, stageDisplayId: null },
+    stage: { enabled: false, mode: 'window' },
     transitionMs: 300,
     defaultSceneId: 'vollbild',
     seededScenes: [],

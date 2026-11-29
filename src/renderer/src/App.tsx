@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useStore, type View } from './store'
 import { ShowView } from './views/ShowView'
 import { SongsView } from './views/SongsView'
+import { SheetsView } from './views/SheetsView'
 import { ScenesView } from './views/ScenesView'
 import { SettingsView } from './views/SettingsView'
 import { PresentDialog } from './components/PresentDialog'
@@ -9,6 +10,7 @@ import { PresentDialog } from './components/PresentDialog'
 const TABS: { id: View; label: string; icon: string }[] = [
   { id: 'show', label: 'Ablauf', icon: '▶︎' },
   { id: 'songs', label: 'Lieder', icon: '♪' },
+  { id: 'sheets', label: 'Noten', icon: '𝄞' },
   { id: 'scenes', label: 'Szenen', icon: '▦' },
   { id: 'settings', label: 'Einstellungen', icon: '⚙︎' }
 ]
@@ -72,6 +74,7 @@ export function App() {
       <main className="content">
         {view === 'show' && <ShowView />}
         {view === 'songs' && <SongsView />}
+        {view === 'sheets' && <SheetsView />}
         {view === 'scenes' && <ScenesView />}
         {view === 'settings' && <SettingsView />}
       </main>

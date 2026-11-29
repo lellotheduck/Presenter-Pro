@@ -21,7 +21,9 @@ export function localFrame(content: SlideContent, layers: SceneLayer[], key: str
     sceneId: null,
     layers: layers.map(({ path, ...l }) => ({ ...l, src: path ? resolve(path) : undefined })),
     content:
-      content.kind === 'image'
+      content.kind === 'sheet'
+        ? { ...content, lines: content.lines.map((l) => ({ ...l, src: resolve(l.src) })) }
+        : content.kind === 'image'
         ? { kind: 'image', url: resolve(content.path) }
         : content.kind === 'video'
           ? { kind: 'video', url: resolve(content.path), loop: content.loop }
@@ -37,6 +39,11 @@ export function localFrame(content: SlideContent, layers: SceneLayer[], key: str
 
 function contentPath(c: SlideContent): string | undefined {
   return c.kind === 'image' || c.kind === 'video' ? c.path : undefined
+}
+export function contentPaths(c: SlideContent): string[] {
+  if (c.kind === 'sheet') return [...new Set(c.lines.map((l) => l.src).filter(Boolean))]
+  const p = contentPath(c)
+  return p ? [p] : []
 }
 
 /** Nur die Inhaltsebene der Szene (Position + Textstil), ohne Hintergründe – schnell für viele Kacheln */
@@ -57,7 +64,7 @@ export function SlideThumb(props: {
   const { slide, scene } = props
   const path = contentPath(slide.content)
   const layers = props.fullScene ? (scene?.layers ?? []).filter((l) => l.type !== 'camera' && l.type !== 'web') : thumbLayers(scene)
-  const v = useMediaVersion([path, ...layers.map((l) => l.path)])
+  const v = useMediaVersion([...contentPaths(slide.content), ...layers.map((l) => l.path)])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const frame = useMemo(() => localFrame(slide.content, layers, slide.id), [slide, scene, v, props.fullScene])
   return (

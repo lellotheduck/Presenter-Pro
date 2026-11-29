@@ -1,6 +1,7 @@
 // Rendert ein Live-Bild (Szene + Inhalt) in 1920×1080 und skaliert es in den Container.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatRemaining, useCountdownState, useRemaining } from '../lib/countdown'
+import { SheetStrip } from './SheetStrip'
 import type { LiveFrame, ResolvedContent, ResolvedLayer, TextStyle } from '@shared/types'
 import { DEFAULT_TEXT_STYLE } from '@shared/defaults'
 
@@ -235,6 +236,8 @@ function FadeIn({ leaving, ms, children }: { leaving: boolean; ms: number; child
 function ContentRender({ content, style, fit, base, preview, inlineCaption }: { content: ResolvedContent; style: TextStyle; fit: ResolvedLayer['fit']; base: string; preview?: boolean; inlineCaption?: boolean }) {
   const css: CSSProperties = { width: '100%', height: '100%', objectFit: fit }
   switch (content.kind) {
+    case 'sheet':
+      return <SheetStrip lines={content.lines} start={content.start} count={content.count} base={base} ms={preview ? 0 : 450} />
     case 'text':
       return <TextBlock text={content.text} style={style} caption={inlineCaption ? content.caption : undefined} />
     case 'image':

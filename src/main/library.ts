@@ -2,6 +2,7 @@
 //   <Bibliothek>/Lieder/*.xml      (OpenLyrics – kompatibel mit OpenLP, FreeShow u. a.)
 //   <Bibliothek>/Ereignisse/*.json
 //   <Bibliothek>/Szenen/*.json
+//   <Bibliothek>/Noten/*.pdf + *.json
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 import type { EventSummary, Scene, ShowEvent, Song, SongSummary } from '@shared/types'
@@ -9,7 +10,7 @@ import { openLyricsToSong, sngToSong, songToOpenLyrics, txtToSongs } from '@shar
 import { defaultScenes } from '@shared/defaults'
 import { getSettings, saveSettings } from './settings'
 
-export const DIRS = { songs: 'Lieder', events: 'Ereignisse', scenes: 'Szenen' } as const
+export const DIRS = { songs: 'Lieder', events: 'Ereignisse', scenes: 'Szenen', sheets: 'Noten' } as const
 
 export function libDir(kind: keyof typeof DIRS): string {
   const dir = join(getSettings().libraryPath, DIRS[kind])

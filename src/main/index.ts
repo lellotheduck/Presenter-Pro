@@ -9,6 +9,7 @@ import { execFile } from 'node:child_process'
 import { baseUrl, mediaUrl, serverInfo, startServer, stopServer } from './server'
 import { getCountdown, refreshCountdown, setFrame, setPresenting, setStage, startCountdown, stopCountdown, type RawFrame } from './live'
 import { importBibles, listBibles, lookup } from './bible'
+import * as sheets from './sheets'
 import { syncNow, testConnection } from './webdav'
 
 const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL
@@ -162,7 +163,7 @@ let libTimer: NodeJS.Timeout | undefined
 function watchLibrary(): void {
   libWatchers.forEach((w) => w.close())
   libWatchers = []
-  for (const kind of ['songs', 'events', 'scenes'] as const) {
+  for (const kind of ['songs', 'events', 'scenes', 'sheets'] as const) {
     try {
       const w = watch(lib.libDir(kind), () => {
         clearTimeout(libTimer)
@@ -323,6 +324,22 @@ function registerIpc(): void {
   })
   handle('sync:test', () => testConnection())
   handle('shortcuts:register', () => registerShortcuts())
+
+  handle('sheets:books', () => sheets.listBooks())
+  handle('sheets:songs', () => sheets.listSheetSongs())
+  handle('sheets:get', (id: string) => sheets.readBook(id))
+  handle('sheets:save', (book) => {
+    const r = sheets.saveBook(book as never)
+    scheduleSync()
+    return r
+  })
+  handle('sheets:delete', (id: string) => {
+    sheets.deleteBook(id)
+    scheduleSync()
+  })
+  handle('sheets:importPdf', (path: string) => sheets.importPdf(path))
+  handle('sheets:pageStatus', (id: string, pages: number[]) => sheets.pageStatus(id, pages))
+  handle('sheets:savePages', (id: string, entries: { page: number; png: Uint8Array }[]) => sheets.savePages(id, entries))
 
   handle('bible:list', () => listBibles())
   handle('bible:lookup', (id: string, ref: string) => lookup(id, ref))

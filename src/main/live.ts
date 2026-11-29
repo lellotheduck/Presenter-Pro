@@ -44,7 +44,9 @@ export function setFrame(raw: RawFrame, resolve: (path: string) => string): Live
       ? { kind: 'image' as const, url: resolve(raw.content.path) }
       : raw.content.kind === 'video'
         ? { kind: 'video' as const, url: resolve(raw.content.path), loop: raw.content.loop }
-        : raw.content
+        : raw.content.kind === 'sheet'
+          ? { ...raw.content, lines: raw.content.lines.map((l) => ({ ...l, src: l.src ? resolve(l.src) : '' })) }
+          : raw.content
   frame = {
     ...raw,
     content,

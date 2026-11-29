@@ -135,6 +135,39 @@ export function SettingsView() {
       </section>
 
       <section className="card">
+        <h3>Bühnenansicht (Bühnenmonitore)</h3>
+        <p className="hint">Zeigt Musikern und Sprechern die aktuelle und nächste Folie, Notizen, Uhr, Countdown und Nachrichten.</p>
+        <label className="inline">
+          <input type="checkbox" checked={s.stage.enabled} onChange={(e) => void save({ stage: { ...s.stage, enabled: e.target.checked } })} /> Bühnenansicht verwenden
+        </label>
+        {s.stage.enabled && (
+          <>
+            <label className="inline">
+              <input type="radio" checked={s.stage.mode === 'window'} onChange={() => void save({ stage: { ...s.stage, mode: 'window' } })} /> Als Fenster auf einem
+              erweiterten Monitor (wird beim Präsentieren ausgewählt und geöffnet)
+            </label>
+            <label className="inline">
+              <input type="radio" checked={s.stage.mode === 'web'} onChange={() => void save({ stage: { ...s.stage, mode: 'web' } })} /> Als Webadresse zum Aufrufen (Browser,
+              Tablet, Smart-TV, zweiter Rechner)
+            </label>
+            {s.stage.mode === 'web' && (
+              <>
+                {server?.addresses.map((a) => (
+                  <UrlRow key={a} label={a === '127.0.0.1' ? 'Auf diesem Mac' : 'Im Netzwerk'} url={`http://${a}:${server.port}/stage`} copy={copy} />
+                ))}
+                {!s.allowNetwork && (
+                  <p className="hint">
+                    Für andere Geräte muss die Freigabe im Netzwerk aktiv sein:{' '}
+                    <button className="small" onClick={() => void save({ allowNetwork: true })}>Im Netzwerk freigeben</button>
+                  </p>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className="card">
         <h3>Countdown</h3>
         <p className="hint">
           Der Countdown läuft unabhängig von den Folien und hat einen eigenen OBS-Link (siehe oben). So kannst du in OBS den Countdown zeigen und

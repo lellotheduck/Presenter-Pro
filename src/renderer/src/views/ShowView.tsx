@@ -8,8 +8,9 @@ import { LivePanel } from '../components/LivePanel'
 import { SongPicker } from '../components/SongPicker'
 import { Modal, PromptModal } from '../components/Modal'
 import { BibleModal } from '../components/BibleModal'
+import { SheetPicker } from '../components/SheetPicker'
 
-const ICONS: Record<EventItem['type'], string> = { song: '♪', pptx: '▤', media: '▣', text: '¶', bible: '✝', scene: '▦', header: '—' }
+const ICONS: Record<EventItem['type'], string> = { song: '♪', pptx: '▤', media: '▣', text: '¶', bible: '✝', sheet: '𝄞', scene: '▦', header: '—' }
 
 export function ShowView() {
   return (
@@ -29,6 +30,7 @@ function EventPanel() {
   const [picker, setPicker] = useState(false)
   const [textEdit, setTextEdit] = useState(false)
   const [bibleAdd, setBibleAdd] = useState(false)
+  const [sheetAdd, setSheetAdd] = useState(false)
   const [dragId, setDragId] = useState<string | null>(null)
   const [missing, setMissing] = useState<Record<string, boolean>>({})
 
@@ -156,6 +158,7 @@ function EventPanel() {
         <button onClick={() => setPicker(true)}>♪ Lied</button>
         <button onClick={() => void addPptx()}>▤ PowerPoint</button>
         <button onClick={() => void addMedia()}>▣ Bild/Video</button>
+        <button onClick={() => setSheetAdd(true)}>𝄞 Noten</button>
         <button onClick={() => setBibleAdd(true)}>✝ Bibel</button>
         <button onClick={() => setTextEdit(true)}>¶ Text</button>
         <button onClick={addScene}>▦ Szene</button>
@@ -173,6 +176,25 @@ function EventPanel() {
         <SongPicker
           onPick={(s) => addItems([{ id: newId('i'), type: 'song', title: s.title, notes: '', songId: s.id }])}
           onClose={() => setPicker(false)}
+        />
+      )}
+      {sheetAdd && (
+        <SheetPicker
+          onPick={(x) =>
+            addItems([
+              {
+                id: newId('i'),
+                type: 'sheet',
+                title: x.title,
+                notes: '',
+                bookId: x.bookId,
+                songId: x.songId,
+                maxSystems: 0,
+                sceneId: useStore.getState().scenes.some((sc) => sc.id === 'noten') ? 'noten' : undefined
+              }
+            ])
+          }
+          onClose={() => setSheetAdd(false)}
         />
       )}
       {bibleAdd && <BibleModal onSave={(it) => addItems([it])} onClose={() => setBibleAdd(false)} />}
@@ -208,7 +230,7 @@ function SlidesPanel() {
 
   if (!item) return <section className="panel slides-panel"><p className="empty center">Wähle links ein Element aus dem Ablauf.</p></section>
 
-  const busy = item.type === 'pptx' ? pptxBusy.get(item.path) : undefined
+  const busy = item.type === 'pptx' ? pptxBusy.get(item.path) : item.type === 'sheet' ? pptxBusy.get(item.id) : undefined
   const pptxError = item.type === 'pptx' ? store.pptx.get(item.path)?.error : undefined
 
   return (
@@ -235,6 +257,18 @@ function SlidesPanel() {
         )}
         {item.type === 'song' && <button className="small" onClick={() => { useStore.setState({ view: 'songs' }); sessionStorage.setItem('editSong', item.songId) }}>Lied bearbeiten</button>}
         {item.type === 'text' && <button className="small" onClick={() => setEdit(true)}>Text bearbeiten</button>}
+        {item.type === 'sheet' && (
+          <label className="inline">
+            Notenzeilen
+            <select value={item.maxSystems} onChange={(e) => patchItem({ maxSystems: Number(e.target.value) } as Partial<EventItem>)}>
+              <option value={0}>automatisch (so viele wie passen)</option>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n}>höchstens {n}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {item.type === 'sheet' && <button className="small" onClick={() => { sessionStorage.setItem('editSheet', item.bookId); useStore.setState({ view: 'sheets' }) }}>Notenzeilen bearbeiten</button>}
         {item.type === 'bible' && <button className="small" onClick={() => setEdit(true)}>Bibelstelle bearbeiten</button>}
       </div>
       {(item.type === 'pptx' || item.type === 'media') && <div className="path-line" title={item.path} onClick={() => void window.api!.showItem(item.path)}>🔗 {item.path}</div>}

@@ -23,10 +23,11 @@ export function PresentDialog({ onClose }: { onClose: () => void }) {
   }, [])
 
   const start = async (): Promise<void> => {
-    const r = await window.api!.startPresentation({ outputDisplayId: output, stageDisplayId: stage })
+    const useStage = settings?.stage.enabled && settings.stage.mode === 'window' ? stage : null
+    const r = await window.api!.startPresentation({ outputDisplayId: output, stageDisplayId: useStage })
     if (!r.ok) notify(r.message, 'error')
     else {
-      useStore.setState((s) => ({ settings: s.settings && { ...s.settings, presentation: { outputDisplayId: output, stageDisplayId: stage } } }))
+      useStore.setState((s) => ({ settings: s.settings && { ...s.settings, presentation: { outputDisplayId: output, stageDisplayId: useStage } } }))
       onClose()
     }
   }
@@ -50,19 +51,25 @@ export function PresentDialog({ onClose }: { onClose: () => void }) {
           <p className="hint">Nur ein Bildschirm erkannt. Die Ausgabe überdeckt dann das Steuerfenster – zum Testen gut, mit <kbd>Esc</kbd> im Ausgabefenster bzw. „Beenden“ zurück.</p>
         )}
 
-        <label>Bühnenansicht mit Notizen (optional)</label>
-        <select value={stage ?? ''} onChange={(e) => setStage(e.target.value ? Number(e.target.value) : null)}>
-          <option value="">– keine –</option>
-          {displays.map((d, i) => (
-            <option key={d.id} value={d.id} disabled={d.id === output}>
-              {name(d, i)}
-            </option>
-          ))}
-        </select>
-        <p className="hint">
-          Notizen und nächste Folie siehst du außerdem immer rechts im Steuerfenster. Die Bühnenansicht gibt es auch als Webseite:
-          <code> http://127.0.0.1:{port}/stage</code>
-        </p>
+        {settings?.stage.enabled && settings.stage.mode === 'window' && (
+          <>
+            <label>Bühnenansicht (Bühnenmonitor)</label>
+            <select value={stage ?? ''} onChange={(e) => setStage(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">– keine –</option>
+              {displays.map((d, i) => (
+                <option key={d.id} value={d.id} disabled={d.id === output}>
+                  {name(d, i)}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        {settings?.stage.enabled && settings.stage.mode === 'web' && (
+          <p className="hint">
+            Die Bühnenansicht läuft als Webseite. Öffne auf dem Bühnenmonitor, Tablet oder Smart-TV: <code>http://…:{port}/stage</code> (Adresse siehe Einstellungen → Bühnenansicht).
+          </p>
+        )}
+        {!settings?.stage.enabled && <p className="hint">Eine Bühnenansicht für Bühnenmonitore kannst du unter Einstellungen → Bühnenansicht einschalten.</p>}
       </div>
       <div className="modal-actions">
         {presenting.output && (

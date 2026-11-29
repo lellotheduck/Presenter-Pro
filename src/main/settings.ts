@@ -24,6 +24,8 @@ export function getSettings(): Settings {
       webdav: { ...defaults.webdav, ...raw.webdav },
       shortcuts: { ...defaults.shortcuts, ...raw.shortcuts },
       presentation: { ...defaults.presentation, ...raw.presentation },
+      // Wer die Bühnenansicht schon genutzt hat, behält sie eingeschaltet
+      stage: { ...defaults.stage, enabled: raw.stage?.enabled ?? raw.presentation?.stageDisplayId != null, ...raw.stage },
       countdown: { ...defaults.countdown, ...raw.countdown, style: { ...defaults.countdown.style, ...raw.countdown?.style } },
       // Alte Installationen: vorhandene Standard-Szenen als bereits angelegt betrachten
       seededScenes: raw.seededScenes ?? ['vollbild', 'bauchbinde']

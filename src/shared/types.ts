@@ -73,7 +73,7 @@ export interface Scene {
   updatedAt: string
 }
 
-export type EventItemType = 'song' | 'pptx' | 'media' | 'text' | 'bible' | 'scene' | 'header'
+export type EventItemType = 'song' | 'pptx' | 'media' | 'text' | 'bible' | 'sheet' | 'scene' | 'header'
 
 interface BaseItem {
   id: string
@@ -98,9 +98,16 @@ export interface BibleItem extends BaseItem {
   /** Folien: Verstext + Quellenangabe (frei bearbeitbar) */
   slides: { text: string; caption: string }[]
 }
+export interface SheetItem extends BaseItem {
+  type: 'sheet'
+  bookId: string
+  songId: string
+  /** Höchstens so viele Notenzeilen gleichzeitig (0 = automatisch, so viele wie passen) */
+  maxSystems: number
+}
 export interface SceneItem extends BaseItem { type: 'scene' }
 export interface HeaderItem extends BaseItem { type: 'header' }
-export type EventItem = SongItem | PptxItem | MediaItem | TextItem | BibleItem | SceneItem | HeaderItem
+export type EventItem = SongItem | PptxItem | MediaItem | TextItem | BibleItem | SheetItem | SceneItem | HeaderItem
 
 export interface ShowEvent {
   id: string
@@ -113,7 +120,29 @@ export interface ShowEvent {
 export type EventSummary = Pick<ShowEvent, 'id' | 'name' | 'date' | 'updatedAt'> & { itemCount: number }
 
 /** Inhalt einer einzelnen Folie */
+/** Eine Notenzeile (System) als Ausschnitt einer Seite; Koordinaten als Anteil der Seite (0–1) */
+export interface SheetSystem { id: string; page: number; x: number; y: number; w: number; h: number }
+
+/** Notenbuch (auch ein einzelnes Lied ist ein „Buch“ mit einem Lied) */
+export interface SheetBook {
+  id: string
+  name: string
+  /** Seitengrößen in PDF-Punkten */
+  pages: { w: number; h: number }[]
+  /** alle Notenzeilen in Lesereihenfolge */
+  systems: SheetSystem[]
+  /** Lieder: beginnen bei einer Notenzeile, enden vor dem nächsten Lied */
+  songs: { id: string; title: string; startSystemId: string }[]
+  updatedAt: string
+}
+
+export interface SheetSongSummary { bookId: string; bookName: string; songId: string; title: string; systemCount: number }
+
+/** Notenzeile für die Anzeige: Seitenbild + Ausschnitt; ar = Seitenbreite / Seitenhöhe */
+export interface SheetLine { src: string; x: number; y: number; w: number; h: number; ar: number }
+
 export type SlideContent =
+  | { kind: 'sheet'; lines: SheetLine[]; start: number; count: number }
   | { kind: 'text'; text: string; caption?: string }
   | { kind: 'image'; path: string }
   | { kind: 'video'; path: string; loop: boolean }
@@ -138,6 +167,7 @@ export interface PptxInfo {
 
 /** Medienreferenz, aufgelöst für die Ausgabe (URL über den lokalen Server) */
 export type ResolvedContent =
+  | { kind: 'sheet'; lines: SheetLine[]; start: number; count: number }
   | { kind: 'text'; text: string; caption?: string }
   | { kind: 'image'; url: string }
   | { kind: 'video'; url: string; loop: boolean }
@@ -216,6 +246,8 @@ export interface Settings {
   shortcutsEnabled: boolean
   shortcuts: Shortcuts
   presentation: PresentationConfig
+  /** Bühnenansicht für Bühnenmonitore */
+  stage: { enabled: boolean; mode: 'window' | 'web' }
   transitionMs: number
   defaultSceneId: string | null
   /** Standard-Szenen, die bereits einmal angelegt wurden (gelöschte nicht neu anlegen) */

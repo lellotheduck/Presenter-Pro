@@ -1,4 +1,5 @@
-import type { EventItem, PptxInfo, Slide, Song } from './types.ts'
+import type { EventItem, PptxInfo, SheetBook, SheetLine, Slide, Song } from './types.ts'
+import { sheetWindows, songSystems } from './sheet.ts'
 import { orderedSections, sectionLabel } from './songs.ts'
 
 const VIDEO_EXT = /\.(mp4|m4v|mov|webm|mkv|avi)$/i
@@ -29,6 +30,17 @@ export function songSlides(song: Song, itemId: string): Slide[] {
 export interface SlideContext {
   songs: Map<string, Song>
   pptx: Map<string, PptxInfo>
+  sheets?: Map<string, SheetBook>
+  /** Seitenbilder je Notenbuch: Seitenindex → Dateipfad */
+  sheetPages?: Map<string, Record<number, string>>
+}
+
+/** Notenzeilen eines Liedes mit Seitenbild und Seitenverhältnis */
+export function sheetLines(book: SheetBook, songId: string, pages: Record<number, string> = {}): SheetLine[] {
+  return songSystems(book, songId).map((s) => {
+    const p = book.pages[s.page]
+    return { src: pages[s.page] ?? '', x: s.x, y: s.y, w: s.w, h: s.h, ar: p ? p.w / p.h : 0.707 }
+  })
 }
 
 export function itemSlides(item: EventItem, ctx: SlideContext): Slide[] {
@@ -74,6 +86,18 @@ export function itemSlides(item: EventItem, ctx: SlideContext): Slide[] {
         content: { kind: 'text', text: s.text, caption: s.caption },
         notes: ''
       }))
+    case 'sheet': {
+      const book = ctx.sheets?.get(item.bookId)
+      if (!book) return []
+      const lines = sheetLines(book, item.songId, ctx.sheetPages?.get(item.bookId))
+      return sheetWindows(lines, item.maxSystems).map((w, i) => ({
+        id: `${item.id}:${i}`,
+        label: w.count > 1 ? `Zeile ${w.start + 1}–${w.start + w.count}` : `Zeile ${w.start + 1}`,
+        group: 'Noten',
+        content: { kind: 'sheet', lines, start: w.start, count: w.count },
+        notes: ''
+      }))
+    }
     case 'scene':
       return [{ id: `${item.id}:0`, label: 'Szene', content: { kind: 'blank' }, notes: '' }]
     case 'header':
@@ -83,6 +107,7 @@ export function itemSlides(item: EventItem, ctx: SlideContext): Slide[] {
 
 export function slideText(s: Slide | undefined): string {
   if (!s) return ''
+  if (s.content.kind === 'sheet') return `[Noten · ${s.label}]`
   if (s.content.kind === 'text') return s.content.caption ? `${s.content.text}\n— ${s.content.caption}` : s.content.text
   return `[${s.label}]`
 }

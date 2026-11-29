@@ -1,14 +1,16 @@
 // Zentraler Zustand des Steuerfensters inkl. Live-Steuerung.
 import { create } from 'zustand'
 import type {
-  EventItem, EventSummary, LiveFrame, PptxInfo, RawFrame, RemoteCommand, Scene, Settings, ShowEvent,
+  EventItem, EventSummary, LiveFrame, PptxInfo, RawFrame, RemoteCommand, Scene, Settings, SheetBook, SheetSongSummary, ShowEvent,
   Slide, Song, SongSummary, StageInfo
 } from '@shared/types'
 import { itemSlides, slideText } from '@shared/slides'
 import { defaultScenes } from '@shared/defaults'
 import { loadPptxSlides } from './lib/pptxRender'
+import { ensureSheetPages } from './lib/sheetRender'
+import { songSystems } from '@shared/sheet'
 
-export type View = 'show' | 'songs' | 'scenes' | 'settings'
+export type View = 'show' | 'songs' | 'sheets' | 'scenes' | 'settings'
 
 interface LivePos { itemId: string; index: number }
 
@@ -21,6 +23,9 @@ interface State {
   songs: Map<string, Song>
   pptx: Map<string, PptxInfo>
   pptxBusy: Map<string, string>
+  sheets: Map<string, SheetBook>
+  sheetPages: Map<string, Record<number, string>>
+  sheetSongs: SheetSongSummary[]
   event: ShowEvent | null
   selectedItemId: string | null
   live: LivePos | null
@@ -50,6 +55,7 @@ interface State {
   saveScene(s: Scene): Promise<void>
   deleteScene(id: string): Promise<void>
   songSaved(s: Song): void
+  sheetBookSaved(b: SheetBook): void
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined
@@ -63,6 +69,9 @@ export const useStore = create<State>((set, get) => ({
   songs: new Map(),
   pptx: new Map(),
   pptxBusy: new Map(),
+  sheets: new Map(),
+  sheetPages: new Map(),
+  sheetSongs: [],
   event: null,
   selectedItemId: null,
   live: null,
@@ -110,7 +119,13 @@ export const useStore = create<State>((set, get) => ({
 
   async refreshLibrary() {
     const api = window.api!
-    const [songsList, eventsList, scenes] = await Promise.all([api.listSongs(), api.listEvents(), api.listScenes()])
+    const [songsList, eventsList, scenes, sheetSongs] = await Promise.all([api.listSongs(), api.listEvents(), api.listScenes(), api.listSheetSongs()])
+    // Geänderte Notenbücher (z. B. nach Sync) neu laden – ohne die Anzeige kurz zu leeren
+    set({ sheetSongs })
+    for (const [id, b] of get().sheets) {
+      const fresh = await api.getSheetBook(id)
+      if (fresh && fresh.updatedAt !== b.updatedAt) set((st) => ({ sheets: new Map(st.sheets).set(id, fresh) }))
+    }
     // Geänderte Lieder neu laden (z. B. nach Nextcloud-Sync)
     const songs = new Map(get().songs)
     for (const s of songsList) {
@@ -158,6 +173,32 @@ export const useStore = create<State>((set, get) => ({
 
   async ensureItemLoaded(item, force = false) {
     const api = window.api!
+    if (item.type === 'sheet') {
+      let book = get().sheets.get(item.bookId)
+      if (!book || force) {
+        book = (await api.getSheetBook(item.bookId)) ?? undefined
+        if (!book) return
+        set((s) => ({ sheets: new Map(s.sheets).set(book!.id, book!) }))
+      }
+      const pages = [...new Set(songSystems(book, item.songId).map((x) => x.page))]
+      const have = get().sheetPages.get(book.id) ?? {}
+      if (pages.every((p) => have[p])) return
+      set((s) => ({ pptxBusy: new Map(s.pptxBusy).set(item.id, 'Noten werden vorbereitet …') }))
+      try {
+        const got = await ensureSheetPages(book.id, pages, (msg) => set((s) => ({ pptxBusy: new Map(s.pptxBusy).set(item.id, msg) })))
+        set((s) => ({ sheetPages: new Map(s.sheetPages).set(book!.id, { ...(s.sheetPages.get(book!.id) ?? {}), ...got }) }))
+      } catch (e) {
+        get().notify(`Noten: ${(e as Error).message}`, 'error')
+      } finally {
+        set((s) => {
+          const m = new Map(s.pptxBusy)
+          m.delete(item.id)
+          return { pptxBusy: m }
+        })
+        if (get().live?.itemId === item.id) get().pushLive()
+      }
+      return
+    }
     if (item.type === 'song' && (force || !get().songs.has(item.songId))) {
       const song = await api.getSong(item.songId)
       if (song) set((s) => ({ songs: new Map(s.songs).set(song.id, song) }))
@@ -186,7 +227,7 @@ export const useStore = create<State>((set, get) => ({
 
   slidesFor(item) {
     if (!item) return []
-    return itemSlides(item, { songs: get().songs, pptx: get().pptx })
+    return itemSlides(item, { songs: get().songs, pptx: get().pptx, sheets: get().sheets, sheetPages: get().sheetPages })
   },
 
   goLive(itemId, index) {
@@ -304,7 +345,8 @@ export const useStore = create<State>((set, get) => ({
       sceneId: scene?.id ?? null,
       layers: scene?.layers ?? [],
       content: slide?.content ?? { kind: 'blank' },
-      contentKey: slide ? `${slide.id}` : 'blank',
+      // Noten: gleicher Schlüssel für das ganze Lied → rollt weiter statt überzublenden
+      contentKey: slide ? (slide.content.kind === 'sheet' && item ? `${item.id}:noten` : slide.id) : 'blank',
       blackout: s.blackout,
       hideContent: s.hideContent,
       hideMedia: s.hideMedia,
@@ -334,6 +376,12 @@ export const useStore = create<State>((set, get) => ({
   async deleteScene(id) {
     await window.api!.deleteScene(id)
     set((s) => ({ scenes: s.scenes.filter((x) => x.id !== id), activeSceneId: s.activeSceneId === id ? null : s.activeSceneId }))
+    get().pushLive()
+  },
+
+  sheetBookSaved(book) {
+    set((s) => ({ sheets: new Map(s.sheets).set(book.id, book) }))
+    void window.api!.listSheetSongs().then((sheetSongs) => set({ sheetSongs }))
     get().pushLive()
   },
 
