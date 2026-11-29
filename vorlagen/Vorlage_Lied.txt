@@ -1,0 +1,28 @@
+Titel: [Liedtitel]
+Autor(en): [Text: Name · Musik: Name]
+Copyright: [© Jahr Verlag]
+CCLI-Nr.: [Nummer oder leer]
+Reihenfolge: v1 c v2 c b c e
+
+[Strophe 1]
+Erste Folie, Zeile 1
+Erste Folie, Zeile 2
+
+Zweite Folie, Zeile 1
+Zweite Folie, Zeile 2
+
+[Refrain]
+Refrain, Folie 1
+
+Refrain, Folie 2
+
+[Strophe 2]
+Strophe 2, Folie 1
+
+Strophe 2, Folie 2
+
+[Bridge]
+Bridge, Folie 1
+
+[Schluss]
+Schluss, Folie 1

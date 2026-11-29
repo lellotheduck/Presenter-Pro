@@ -275,17 +275,137 @@ export function sngToSong(text: string, id: string): Song {
   }
 }
 
-/** Klartext: erste Zeile = Titel (falls danach Leerzeile), Rest im Editor-Format */
-export function plainTextToSong(text: string, id: string, fallbackTitle: string): Song {
-  const t = text.replace(/\r\n?/g, '\n').trim()
-  const lines = t.split('\n')
-  let title = fallbackTitle
-  let body = t
-  if (lines.length > 2 && lines[1].trim() === '' && !/^\[/.test(lines[0])) {
-    title = lines[0].trim()
-    body = lines.slice(2).join('\n')
+// ---------------------------------------------------------------- TXT mit Kopfzeilen (Vorlage)
+
+/** Vorlage für den TXT-Import – wird auch in der App zum Speichern angeboten */
+export const SONG_TXT_TEMPLATE = `Titel: [Liedtitel]
+Autor(en): [Text: Name · Musik: Name]
+Copyright: [© Jahr Verlag]
+CCLI-Nr.: [Nummer oder leer]
+Reihenfolge: v1 c v2 c b c e
+
+[Strophe 1]
+Erste Folie, Zeile 1
+Erste Folie, Zeile 2
+
+Zweite Folie, Zeile 1
+Zweite Folie, Zeile 2
+
+[Refrain]
+Refrain, Folie 1
+
+Refrain, Folie 2
+
+[Strophe 2]
+Strophe 2, Folie 1
+
+Strophe 2, Folie 2
+
+[Bridge]
+Bridge, Folie 1
+
+[Schluss]
+Schluss, Folie 1
+`
+
+const HEADER_RE =
+  /^\s*(titel|title|autor\(en\)|autoren|autor|author|authors|copyright|ccli(?:[-\s]?(?:nr\.?|nummer|number|no\.?))?|reihenfolge|verse\s?order|order|stichw(?:ö|oe)rter|keywords)\s*:\s*(.*)$/i
+
+type HeaderKey = 'title' | 'author' | 'copyright' | 'ccli' | 'order' | 'keywords'
+function headerKey(k: string): HeaderKey {
+  const l = k.toLowerCase()
+  if (l.startsWith('tit')) return 'title'
+  if (l.startsWith('aut')) return 'author'
+  if (l.startsWith('copy')) return 'copyright'
+  if (l.startsWith('ccli')) return 'ccli'
+  if (l.startsWith('stich') || l.startsWith('key')) return 'keywords'
+  return 'order'
+}
+
+/** Platzhalter wie „[Liedtitel]“ gelten als leer */
+const cleanValue = (v: string): string => (/^\s*\[.*\]\s*$/.test(v) ? '' : v.trim())
+
+/** "v1 c v2 c", "v1, c, v2", "Strophe 1, Refrain, Strophe 2" → ["v1","c","v2",…] */
+export function parseVerseOrder(input: string): string[] {
+  const re = /(strophe|vers|verse|refrain|chorus|ref\.?|pre-?refrain|pre-?chorus|bridge|intro|schluss|ende|outro|ending)\s*(\d*)|\b([vcpbieo]\d*[a-z]?)\b/gi
+  const out: string[] = []
+  for (const m of input.matchAll(re)) {
+    const key = m[3] ? m[3].toLowerCase() : sectionKey(`${m[1]} ${m[2]}`.trim())
+    if (key) out.push(key)
   }
-  return { ...emptySong(id), title, sections: textToSections(body) }
+  return out
+}
+
+/**
+ * Liest eine TXT-Datei im Vorlagen-Format. Eine Datei darf mehrere Lieder enthalten:
+ * jedes weitere „Titel:“ beginnt ein neues Lied. Ohne Kopfzeilen gilt: erste Zeile = Titel
+ * (wenn danach eine Leerzeile folgt), sonst der Dateiname.
+ */
+export function txtToSongs(text: string, fallbackTitle: string): Song[] {
+  const lines = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n')
+  interface Draft { head: Partial<Record<HeaderKey, string>>; body: string[]; inBody: boolean }
+  const drafts: Draft[] = []
+  let cur: Draft = { head: {}, body: [], inBody: false }
+  const hasContent = (d: Draft): boolean => d.body.some((l) => l.trim()) || Object.keys(d.head).length > 0
+
+  for (const line of lines) {
+    const h = HEADER_RE.exec(line)
+    if (h && (!cur.inBody || headerKey(h[1]) === 'title')) {
+      const key = headerKey(h[1])
+      if (key === 'title' && hasContent(cur) && (cur.inBody || cur.head.title !== undefined)) {
+        drafts.push(cur)
+        cur = { head: {}, body: [], inBody: false }
+      }
+      cur.head[key] = cleanValue(h[2])
+      continue
+    }
+    if (line.trim()) cur.inBody = true
+    cur.body.push(line)
+  }
+  drafts.push(cur)
+
+  return drafts
+    .filter((d) => d.body.some((l) => l.trim()))
+    .map((d) => {
+      let body = d.body.join('\n').trim()
+      let title = d.head.title || ''
+      if (!Object.keys(d.head).length) {
+        // Altes Format: erste Zeile = Titel, wenn danach eine Leerzeile folgt
+        const ls = body.split('\n')
+        if (ls.length > 2 && ls[1].trim() === '' && !/^\s*\[/.test(ls[0])) {
+          title = ls[0].trim()
+          body = ls.slice(2).join('\n')
+        }
+      }
+      return {
+        ...emptySong(''),
+        title: title || fallbackTitle,
+        author: d.head.author ?? '',
+        copyright: d.head.copyright ?? '',
+        ccli: d.head.ccli ?? '',
+        keywords: d.head.keywords ?? '',
+        verseOrder: d.head.order ? parseVerseOrder(d.head.order) : [],
+        sections: textToSections(body)
+      }
+    })
+}
+
+/** Für Kompatibilität: ein Lied aus Klartext */
+export function plainTextToSong(text: string, id: string, fallbackTitle: string): Song {
+  const songs = txtToSongs(text, fallbackTitle)
+  return { ...(songs[0] ?? { ...emptySong(''), title: fallbackTitle }), id }
+}
+
+/** Lied → TXT im Vorlagen-Format (für Export / Bearbeitung in anderen Programmen) */
+export function songToTxt(song: Song): string {
+  const head = [
+    `Titel: ${song.title}`,
+    `Autor(en): ${song.author}`,
+    `Copyright: ${song.copyright}`,
+    `CCLI-Nr.: ${song.ccli}`,
+    `Reihenfolge: ${song.verseOrder.join(' ')}`
+  ]
+  return `${head.join('\n')}\n\n${sectionsToText(song.sections)}\n`
 }
 
 export function emptySong(id: string): Song {

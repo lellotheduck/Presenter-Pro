@@ -3,7 +3,7 @@
 Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen aus PowerPoint, ProPresenter und OBS:
 
 - **Ereignisse / Abläufe:** Lieder, PowerPoints, Bilder, Videos, Textfolien, Szenen und Abschnitte per Drag & Drop anordnen
-- **Liederverwaltung:** Strophen, Refrain, Bridge und Reihenfolge. Gespeichert als **OpenLyrics** (.xml), kompatibel mit OpenLP, FreeShow u. a. Import von OpenLyrics, SongBeamer (.sng) und Text.
+- **Liederverwaltung:** Strophen, Refrain, Bridge und Reihenfolge. Gespeichert als **OpenLyrics** (.xml), kompatibel mit OpenLP, FreeShow u. a. Import aus TXT (eigene Vorlage, auch mehrere Lieder pro Datei), OpenLyrics und SongBeamer (.sng).
 - **Bibelstellen:** z. B. `Joh 3,16-18` eintippen; die Verse werden eingefügt (Lutherbibel 1912 ist dabei, weitere Übersetzungen als Zefania-XML importierbar). Vorlage „Bibelstelle“ mit zwei Feldern: Verstext und Bibelstelle.
 - **Countdown:** mit eigenem OBS-Link, läuft unabhängig von der normalen Ausgabe
 - **Nextcloud:** Bibliothek im Nextcloud-Sync-Ordner ablegen oder direkt per WebDAV verbinden
@@ -49,6 +49,31 @@ Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen
 ### Globale Tastenkürzel (auch in anderen Programmen)
 
 Standard: `Ctrl+Alt+→` weiter, `Ctrl+Alt+←` zurück, `Ctrl+Alt+↓/↑` nächstes/voriges Element, `Ctrl+Alt+B` schwarz, `Ctrl+Alt+C` Text aus, `Ctrl+Alt+X` leeren. Unter *Einstellungen* änderbar.
+
+## Lieder per TXT importieren
+
+Unter **Lieder → Importieren …** oder per Drag & Drop auf die Liederliste. Eine leere Vorlage bekommst du über **Vorlage …** oder als Datei [`vorlagen/Vorlage_Lied.txt`](vorlagen/Vorlage_Lied.txt):
+
+```
+Titel: [Liedtitel]
+Autor(en): [Text: Name · Musik: Name]
+Copyright: [© Jahr Verlag]
+CCLI-Nr.: [Nummer oder leer]
+Reihenfolge: v1 c v2 c b c e
+
+[Strophe 1]
+Erste Folie, Zeile 1
+Erste Folie, Zeile 2
+
+Zweite Folie, Zeile 1
+...
+```
+
+- **Leerzeile** = neue Folie, **[Abschnitt]** = neuer Abschnitt (Strophe 1, Refrain, Pre-Refrain, Bridge, Intro, Schluss)
+- **Reihenfolge**: Kürzel (`v1 c v2 c b c e`) oder ausgeschrieben (`Strophe 1, Refrain, Strophe 2`). Leer lassen bedeutet: wie im Text.
+- Platzhalter in eckigen Klammern (z. B. `[Liedtitel]`) gelten als leer. Fehlt der Titel, wird der Dateiname verwendet.
+- **Mehrere Lieder in einer Datei:** Jede weitere Zeile `Titel:` beginnt ein neues Lied.
+- Mit **Als TXT exportieren** speicherst du ein Lied wieder in diesem Format.
 
 ## Bibelstellen
 

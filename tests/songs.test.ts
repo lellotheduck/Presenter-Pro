@@ -47,3 +47,38 @@ test('SongBeamer .sng', () => {
   assert.equal(s.title, 'Mein Lied')
   assert.deepEqual(s.sections, [{ key: 'v1', slides: ['Zeile a\nZeile b', 'Zeile c'] }, { key: 'c', slides: ['Ref a'] }])
 })
+
+import { parseVerseOrder, songToTxt, txtToSongs, SONG_TXT_TEMPLATE } from '../src/shared/songs.ts'
+
+test('TXT-Vorlage: Platzhalter leer, Reihenfolge, Abschnitte', () => {
+  const [s] = txtToSongs(SONG_TXT_TEMPLATE, 'Dateiname')
+  assert.equal(s.title, 'Dateiname')
+  assert.equal(s.author, '')
+  assert.equal(s.ccli, '')
+  assert.deepEqual(s.verseOrder, ['v1', 'c', 'v2', 'c', 'b', 'c', 'e'])
+  assert.deepEqual(s.sections.map((x) => x.key), ['v1', 'c', 'v2', 'b', 'e'])
+  assert.deepEqual(s.sections[0].slides, ['Erste Folie, Zeile 1\nErste Folie, Zeile 2', 'Zweite Folie, Zeile 1\nZweite Folie, Zeile 2'])
+  assert.equal(songSlides(s, 'x').length, 2 + 2 + 2 + 2 + 1 + 2 + 1)
+})
+
+test('TXT: ausgefüllt, mehrere Lieder in einer Datei, Windows-Zeilenenden', () => {
+  const txt = 'Titel: Lied A\r\nAutor(en): Text: X · Musik: Y\r\nCopyright: © 2020 Verlag\r\nCCLI-Nr.: 12345\r\nReihenfolge: Strophe 1, Refrain\r\n\r\n[Strophe 1]\r\nA1\r\n\r\n[Refrain]\r\nR1\r\n\r\nTitel: Lied B\r\n\r\n[Strophe 1]\r\nB1\r\n'
+  const songs = txtToSongs(txt, 'f')
+  assert.equal(songs.length, 2)
+  assert.equal(songs[0].title, 'Lied A')
+  assert.equal(songs[0].author, 'Text: X · Musik: Y')
+  assert.equal(songs[0].copyright, '© 2020 Verlag')
+  assert.equal(songs[0].ccli, '12345')
+  assert.deepEqual(songs[0].verseOrder, ['v1', 'c'])
+  assert.equal(songs[1].title, 'Lied B')
+  assert.deepEqual(songs[1].sections, [{ key: 'v1', slides: ['B1'] }])
+})
+
+test('TXT ohne Kopfzeilen (altes Format) und Export-Rundreise', () => {
+  const [old] = txtToSongs('Mein Lied\n\n[Refrain]\nHallo', 'f')
+  assert.equal(old.title, 'Mein Lied')
+  const [s] = txtToSongs('Titel: X\nReihenfolge: v1 c v1\n\n[Strophe 1]\nA\n\n[Refrain]\nB', 'f')
+  const [back] = txtToSongs(songToTxt(s), 'f')
+  assert.deepEqual({ ...back, updatedAt: '' }, { ...s, updatedAt: '' })
+  assert.deepEqual(parseVerseOrder('Strophe 1 Refrain Strophe 2 Bridge Schluss'), ['v1', 'c', 'v2', 'b', 'e'])
+})

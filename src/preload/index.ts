@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 
 const invoke = (ch: string) => (...args: unknown[]) => ipcRenderer.invoke(ch, ...args)
 const on = (ch: string) => (fn: (...args: unknown[]) => void) => {
@@ -26,6 +26,8 @@ const api = {
   deleteScene: invoke('scenes:delete'),
   openFiles: invoke('dialog:openFiles'),
   openFolder: invoke('dialog:openFolder'),
+  saveText: invoke('dialog:saveText'),
+  pathForFile: (f: File) => webUtils.getPathForFile(f),
   filesExist: invoke('files:exist'),
   fileMtime: invoke('files:mtime'),
   showItem: invoke('shell:showItem'),

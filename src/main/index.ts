@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, screen, session, shell, systemPreferences } from 'electron'
-import { existsSync, mkdirSync, statSync, watch, type FSWatcher } from 'node:fs'
+import { existsSync, mkdirSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
 import { join } from 'node:path'
 import type { DisplayInfo, PresentationConfig, RemoteCommand, Settings, StageInfo } from '@shared/types'
 import * as lib from './library'
@@ -270,6 +270,16 @@ function registerIpc(): void {
     return r.canceled ? null : r.filePaths[0]
   })
 
+  handle('dialog:saveText', async (opts: { title: string; defaultName: string; content: string }) => {
+    const r = await dialog.showSaveDialog(mainWindow!, {
+      title: opts.title,
+      defaultPath: join(app.getPath('documents'), opts.defaultName),
+      filters: [{ name: 'Text', extensions: ['txt'] }]
+    })
+    if (r.canceled || !r.filePath) return null
+    writeFileSync(r.filePath, opts.content, 'utf8')
+    return r.filePath
+  })
   handle('files:exist', (paths: string[]) => Object.fromEntries(paths.map((p) => [p, existsSync(p)])))
   handle('files:mtime', (path: string) => (existsSync(path) ? statSync(path).mtimeMs : 0))
   handle('shell:showItem', (p: string) => shell.showItemInFolder(p))

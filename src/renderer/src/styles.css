@@ -301,3 +301,4 @@ label.num input, label.num select { width: 100%; }
 .stage-countdown { color: var(--warn); font-variant-numeric: tabular-nums; }
 
 .converter-list { display: flex; flex-direction: column; gap: 2px; }
+.song-list.dropping { outline: 2px dashed var(--accent); outline-offset: -4px; background: #1d2633; }

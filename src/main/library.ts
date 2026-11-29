@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 import type { EventSummary, Scene, ShowEvent, Song, SongSummary } from '@shared/types'
-import { openLyricsToSong, plainTextToSong, sngToSong, songToOpenLyrics } from '@shared/songs'
+import { openLyricsToSong, sngToSong, songToOpenLyrics, txtToSongs } from '@shared/songs'
 import { defaultScenes } from '@shared/defaults'
 import { getSettings, saveSettings } from './settings'
 
@@ -112,7 +112,7 @@ export function deleteSong(id: string): void {
   rmSync(join(libDir('songs'), safeId(id) + '.xml'), { force: true })
 }
 
-/** Importiert Liedtexte aus OpenLyrics (.xml), SongBeamer (.sng) oder Text (.txt) */
+/** Importiert Liedtexte aus OpenLyrics (.xml), SongBeamer (.sng) oder Text (.txt, auch mehrere Lieder pro Datei) */
 export function importSongFiles(paths: string[]): { imported: Song[]; errors: string[] } {
   const imported: Song[] = []
   const errors: string[] = []
@@ -124,13 +124,13 @@ export function importSongFiles(paths: string[]): { imported: Song[]; errors: st
       let text = raw.toString('utf8')
       // SongBeamer-Dateien sind oft Windows-1252 kodiert
       if (text.includes('�')) text = new TextDecoder('windows-1252').decode(raw)
-      let song: Song
-      if (ext === '.xml') song = openLyricsToSong(text, '')
-      else if (ext === '.sng') song = sngToSong(text, '')
-      else song = plainTextToSong(text, '', name)
-      if (!song.sections.length) throw new Error('kein Liedtext gefunden')
-      if (!song.title) song.title = name
-      imported.push(saveSong({ ...song, id: '' }))
+      let songs: Song[]
+      if (ext === '.xml') songs = [openLyricsToSong(text, '')]
+      else if (ext === '.sng') songs = [sngToSong(text, '')]
+      else songs = txtToSongs(text, name)
+      songs = songs.filter((s) => s.sections.length)
+      if (!songs.length) throw new Error('kein Liedtext gefunden')
+      for (const song of songs) imported.push(saveSong({ ...song, title: song.title || name, id: '' }))
     } catch (e) {
       errors.push(`${basename(p)}: ${(e as Error).message}`)
     }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Song } from '@shared/types'
-import { emptySong, sectionLabel, sectionsToText, textToSections } from '@shared/songs'
+import { emptySong, sectionLabel, sectionsToText, SONG_TXT_TEMPLATE, songToTxt, textToSections } from '@shared/songs'
 import { newId } from '@shared/defaults'
 import { songSlides } from '@shared/slides'
 import { useStore } from '../store'
@@ -14,6 +14,7 @@ export function SongsView() {
   const [text, setText] = useState('')
   const [order, setOrder] = useState('')
   const [dirty, setDirty] = useState(false)
+  const [dropping, setDropping] = useState(false)
   const list = useMemo(() => songsList.filter((s) => matchSong(s, q)), [songsList, q])
 
   const open = async (id: string): Promise<void> => {
@@ -69,10 +70,11 @@ export function SongsView() {
     void useStore.getState().refreshLibrary()
   }
 
-  const importFiles = async (): Promise<void> => {
-    const files = await window.api!.openFiles({ title: 'Liedtexte importieren', extensions: ['xml', 'sng', 'txt'], multi: true })
+  const importFiles = async (given?: string[]): Promise<void> => {
+    const files = given ?? (await window.api!.openFiles({ title: 'Liedtexte importieren (TXT, OpenLyrics, SongBeamer)', extensions: ['txt', 'xml', 'sng'], multi: true }))
     if (!files.length) return
     const r = await window.api!.importSongs(files)
+    if (r.imported.length === 1) void open(r.imported[0].id)
     await useStore.getState().refreshLibrary()
     notify(`${r.imported.length} Lied(er) importiert${r.errors.length ? ` – Fehler: ${r.errors.join('; ')}` : ''}`, r.errors.length ? 'error' : 'info')
   }
@@ -94,13 +96,39 @@ export function SongsView() {
 
   return (
     <div className="songs-view">
-      <aside className="panel song-list">
+      <aside
+        className={`panel song-list ${dropping ? 'dropping' : ''}`}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes('Files')) {
+            e.preventDefault()
+            setDropping(true)
+          }
+        }}
+        onDragLeave={() => setDropping(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDropping(false)
+          const paths = [...e.dataTransfer.files].map((f) => window.api!.pathForFile(f)).filter((p) => /\.(txt|xml|sng)$/i.test(p))
+          if (paths.length) void importFiles(paths)
+          else notify('Bitte TXT-, OpenLyrics- (.xml) oder SongBeamer-Dateien (.sng) ablegen.', 'error')
+        }}
+      >
         <div className="panel-head">
           <input placeholder="Lieder suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="row gap">
           <button className="small" onClick={() => { setSong(emptySong('')); setText('[Strophe 1]\n\n\n[Refrain]\n'); setOrder(''); setDirty(true) }}>＋ Neu</button>
-          <button className="small" onClick={() => void importFiles()}>Importieren …</button>
+          <button className="small" onClick={() => void importFiles()} title="TXT (Vorlage), OpenLyrics (.xml) oder SongBeamer (.sng)">Importieren …</button>
+          <button
+            className="small"
+            title="Leere TXT-Vorlage zum Ausfüllen speichern"
+            onClick={async () => {
+              const p = await window.api!.saveText({ title: 'Lied-Vorlage speichern', defaultName: 'Vorlage_Lied.txt', content: SONG_TXT_TEMPLATE })
+              if (p) notify(`Vorlage gespeichert: ${p}`)
+            }}
+          >
+            Vorlage …
+          </button>
         </div>
         <div className="list">
           {list.map((s) => (
@@ -109,7 +137,7 @@ export function SongsView() {
               <span className="muted">{s.author || s.firstLine}</span>
             </button>
           ))}
-          {!list.length && <p className="empty">{songsList.length ? 'Keine Treffer.' : 'Noch keine Lieder. Lege eins an oder importiere OpenLyrics- (.xml), SongBeamer- (.sng) oder Textdateien.'}</p>}
+          {!list.length && <p className="empty">{songsList.length ? 'Keine Treffer.' : 'Noch keine Lieder. Lege eins an, importiere TXT-Dateien nach der Vorlage oder ziehe sie einfach hierher.'}</p>}
         </div>
         <div className="muted small-text">{songsList.length} Lieder</div>
       </aside>
@@ -154,6 +182,15 @@ export function SongsView() {
           <div className="row gap">
             <button className="primary" onClick={() => void save()} disabled={!dirty}>Speichern (⌘S)</button>
             <button onClick={addToEvent} disabled={!song.id}>Zum Ablauf hinzufügen</button>
+            <button
+              onClick={async () => {
+                if (!draft) return
+                const p = await window.api!.saveText({ title: 'Lied als TXT exportieren', defaultName: `${draft.title || 'Lied'}.txt`, content: songToTxt(draft) })
+                if (p) notify(`Exportiert: ${p}`)
+              }}
+            >
+              Als TXT exportieren
+            </button>
             <span className="spacer" />
             {song.id && <button className="danger-text" onClick={() => void remove()}>Löschen</button>}
           </div>

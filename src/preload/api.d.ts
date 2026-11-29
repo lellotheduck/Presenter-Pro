@@ -31,6 +31,8 @@ export interface Api {
   deleteScene(id: string): Promise<void>
   openFiles(opts: { title: string; extensions: string[]; multi: boolean }): Promise<string[]>
   openFolder(title: string): Promise<string | null>
+  saveText(opts: { title: string; defaultName: string; content: string }): Promise<string | null>
+  pathForFile(f: File): string
   filesExist(paths: string[]): Promise<Record<string, boolean>>
   fileMtime(path: string): Promise<number>
   showItem(p: string): Promise<void>
