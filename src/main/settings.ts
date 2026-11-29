@@ -1,0 +1,59 @@
+import { app, safeStorage } from 'electron'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Settings } from '@shared/types'
+import { defaultSettings } from '@shared/defaults'
+
+const file = (): string => join(app.getPath('userData'), 'settings.json')
+const secretFile = (): string => join(app.getPath('userData'), 'webdav.secret')
+
+let current: Settings | null = null
+
+export function defaultLibraryPath(): string {
+  return join(app.getPath('documents'), 'Presenter-Pro')
+}
+
+export function getSettings(): Settings {
+  if (current) return current
+  const defaults = defaultSettings(defaultLibraryPath())
+  try {
+    const raw = JSON.parse(readFileSync(file(), 'utf8')) as Partial<Settings>
+    current = {
+      ...defaults,
+      ...raw,
+      webdav: { ...defaults.webdav, ...raw.webdav },
+      shortcuts: { ...defaults.shortcuts, ...raw.shortcuts },
+      presentation: { ...defaults.presentation, ...raw.presentation }
+    }
+  } catch {
+    current = defaults
+  }
+  current.webdav.hasPassword = existsSync(secretFile())
+  return current
+}
+
+export function saveSettings(patch: Partial<Settings>): Settings {
+  const s = { ...getSettings(), ...patch }
+  current = s
+  mkdirSync(app.getPath('userData'), { recursive: true })
+  writeFileSync(file(), JSON.stringify(s, null, 2))
+  return s
+}
+
+/** App-Passwort für Nextcloud – verschlüsselt im macOS-Schlüsselbund (safeStorage) */
+export function setWebdavPassword(password: string): void {
+  const data = safeStorage.isEncryptionAvailable()
+    ? safeStorage.encryptString(password)
+    : Buffer.from(password, 'utf8')
+  writeFileSync(secretFile(), data, { mode: 0o600 })
+  saveSettings({ webdav: { ...getSettings().webdav, hasPassword: true } })
+}
+
+export function getWebdavPassword(): string {
+  try {
+    const data = readFileSync(secretFile())
+    return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(data) : data.toString('utf8')
+  } catch {
+    return ''
+  }
+}

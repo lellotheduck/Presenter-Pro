@@ -1,0 +1,96 @@
+// Stream-Deck-Plugin (Elgato SDK v2, Node.js) für Presenter-Pro.
+// Verbindet sich per WebSocket mit Presenter-Pro und schickt Befehle; zeigt Folienstand auf den Tasten.
+import WebSocket from 'ws'
+
+interface Settings { scene?: string; host?: string; port?: string }
+interface Status { presenting: boolean; slide: number; slides: number; slideLabel: string; blackout: boolean; hideContent: boolean; item: string }
+
+const arg = (name: string): string => process.argv[process.argv.indexOf(name) + 1] ?? ''
+const sdPort = arg('-port')
+const pluginUUID = arg('-pluginUUID')
+const registerEvent = arg('-registerEvent')
+
+const contexts = new Map<string, { action: string; settings: Settings }>()
+let status: Status | null = null
+let pp: WebSocket | null = null
+let ppTarget = ''
+
+const sd = new WebSocket(`ws://127.0.0.1:${sdPort}`)
+sd.on('open', () => sd.send(JSON.stringify({ event: registerEvent, uuid: pluginUUID })))
+sd.on('message', (raw) => {
+  const msg = JSON.parse(String(raw))
+  const { event, context, action, payload } = msg
+  if (event === 'willAppear') {
+    contexts.set(context, { action, settings: payload?.settings ?? {} })
+    ensurePresenter()
+    render()
+  } else if (event === 'willDisappear') {
+    contexts.delete(context)
+  } else if (event === 'didReceiveSettings') {
+    const c = contexts.get(context)
+    if (c) c.settings = payload?.settings ?? {}
+    ensurePresenter()
+    render()
+  } else if (event === 'keyDown') {
+    const c = contexts.get(context) ?? { action, settings: payload?.settings ?? {} }
+    const cmd = action.split('.').pop() as string
+    if (!pp || pp.readyState !== WebSocket.OPEN) {
+      sd.send(JSON.stringify({ event: 'showAlert', context }))
+      ensurePresenter()
+      return
+    }
+    if (cmd === 'scene') pp.send(JSON.stringify({ type: 'command', command: 'scene', value: c.settings.scene ?? '' }))
+    else pp.send(JSON.stringify({ type: 'command', command: cmd }))
+  }
+})
+
+function target(): string {
+  // Erste Taste mit eigenen Einstellungen bestimmt den Rechner
+  const s = [...contexts.values()].map((c) => c.settings).find((x) => x.host || x.port) ?? {}
+  return `ws://${s.host || '127.0.0.1'}:${s.port || '5055'}/ws`
+}
+
+let retry: NodeJS.Timeout | undefined
+function ensurePresenter(): void {
+  const t = target()
+  if (pp && ppTarget === t && pp.readyState <= WebSocket.OPEN) return
+  pp?.removeAllListeners()
+  pp?.terminate()
+  ppTarget = t
+  pp = new WebSocket(t)
+  pp.on('message', (raw) => {
+    const msg = JSON.parse(String(raw))
+    if (msg.type === 'status') {
+      status = msg.status
+      render()
+    }
+  })
+  pp.on('close', () => {
+    status = null
+    render()
+    clearTimeout(retry)
+    retry = setTimeout(ensurePresenter, 2000)
+  })
+  pp.on('error', () => {
+    /* close folgt */
+  })
+}
+
+function setTitle(context: string, title: string): void {
+  sd.send(JSON.stringify({ event: 'setTitle', context, payload: { title, target: 0 } }))
+}
+
+function render(): void {
+  for (const [ctx, c] of contexts) {
+    const cmd = c.action.split('.').pop()
+    if (!status) {
+      setTitle(ctx, cmd === 'next' || cmd === 'prev' ? 'offline' : '')
+      continue
+    }
+    if (cmd === 'next') setTitle(ctx, status.slides ? `${status.slide}/${status.slides}` : '')
+    else if (cmd === 'black') setTitle(ctx, status.blackout ? 'AN' : '')
+    else if (cmd === 'clear') setTitle(ctx, status.hideContent ? 'AUS' : '')
+    else if (cmd === 'scene') setTitle(ctx, c.settings.scene ?? '')
+    else setTitle(ctx, '')
+  }
+}

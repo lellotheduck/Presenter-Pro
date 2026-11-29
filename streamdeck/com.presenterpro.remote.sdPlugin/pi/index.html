@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<style>
+  body { background: #2d2d2d; color: #d8d8d8; font: 12px -apple-system, Helvetica, sans-serif; margin: 0; padding: 8px 12px; }
+  .row { display: flex; align-items: center; margin: 6px 0; }
+  label { width: 100px; color: #969696; }
+  input { flex: 1; background: #3d3d3d; color: #d8d8d8; border: 0; border-radius: 3px; padding: 5px 6px; }
+  .hint { color: #888; font-size: 11px; margin-top: 8px; line-height: 1.4; }
+  #sceneRow { display: none; }
+</style>
+</head>
+<body>
+  <div class="row" id="sceneRow"><label>Szene</label><input id="scene" placeholder="z. B. Vollbild" /></div>
+  <div class="row"><label>Rechner</label><input id="host" placeholder="127.0.0.1" /></div>
+  <div class="row"><label>Port</label><input id="port" placeholder="5055" /></div>
+  <div class="hint">Presenter-Pro muss laufen. Rechner &amp; Port nur ändern, wenn Presenter-Pro auf einem anderen Rechner läuft
+    (dort unter Einstellungen „Im Netzwerk freigeben“ aktivieren).</div>
+<script>
+  let ws, uuid, actionInfo, settings = {}
+  function save() {
+    settings = { scene: scene.value.trim(), host: host.value.trim(), port: port.value.trim() }
+    ws && ws.send(JSON.stringify({ event: 'setSettings', context: uuid, payload: settings }))
+  }
+  // Wird von der Stream-Deck-Software aufgerufen
+  window.connectElgatoStreamDeckSocket = function (inPort, inUUID, inRegisterEvent, inInfo, inActionInfo) {
+    uuid = inUUID
+    actionInfo = JSON.parse(inActionInfo)
+    settings = actionInfo.payload.settings || {}
+    scene.value = settings.scene || ''
+    host.value = settings.host || ''
+    port.value = settings.port || ''
+    if (actionInfo.action.endsWith('.scene')) sceneRow.style.display = 'flex'
+    ws = new WebSocket('ws://127.0.0.1:' + inPort)
+    ws.onopen = () => ws.send(JSON.stringify({ event: inRegisterEvent, uuid: inUUID }))
+  }
+  for (const el of [scene, host, port]) el.addEventListener('input', save)
+</script>
+</body>
+</html>

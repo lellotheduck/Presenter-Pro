@@ -1,0 +1,214 @@
+import { useEffect, useState } from 'react'
+import type { ServerInfo, Settings, Shortcuts } from '@shared/types'
+import { useStore } from '../store'
+
+const SHORTCUT_LABELS: Record<keyof Shortcuts, string> = {
+  next: 'Weiter',
+  prev: 'Zurück',
+  nextItem: 'Nächstes Element',
+  prevItem: 'Voriges Element',
+  black: 'Schwarzbild',
+  clear: 'Text aus',
+  clearAll: 'Alles leeren'
+}
+
+export function SettingsView() {
+  const { settings, notify, scenes } = useStore()
+  const [s, setS] = useState<Settings>(settings!)
+  const [pw, setPw] = useState('')
+  const [server, setServer] = useState<ServerInfo | null>(null)
+  const [tools, setTools] = useState<{ libreOffice: string | null; keynote: boolean } | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    void window.api!.serverInfo().then(setServer)
+    void window.api!.pptxTools().then(setTools)
+  }, [])
+
+  const save = async (patch: Partial<Settings>): Promise<void> => {
+    const r = await window.api!.saveSettings(patch)
+    setS(r.settings)
+    useStore.setState({ settings: r.settings })
+    if (r.shortcutErrors.length) notify(`Tastenkürzel nicht verfügbar (evtl. von anderem Programm belegt): ${r.shortcutErrors.join(', ')}`, 'error')
+    void window.api!.serverInfo().then(setServer)
+    useStore.getState().pushLive()
+  }
+
+  const chooseLibrary = async (): Promise<void> => {
+    const dir = await window.api!.openFolder('Bibliotheksordner wählen (z. B. im Nextcloud-Ordner)')
+    if (dir) await save({ libraryPath: dir })
+  }
+
+  const sync = async (test: boolean): Promise<void> => {
+    setBusy(true)
+    try {
+      if (pw) {
+        await window.api!.setWebdavPassword(pw)
+        setPw('')
+      }
+      await save({ webdav: s.webdav, storageMode: s.storageMode })
+      const r = test ? await window.api!.testSync() : await window.api!.syncNow()
+      notify(r.message, r.ok ? 'info' : 'error')
+      if (!test) await useStore.getState().refreshLibrary()
+    } finally {
+      setBusy(false)
+      void window.api!.getSettings().then(setS)
+    }
+  }
+
+  const base = server ? `http://${s.allowNetwork ? server.addresses[1] ?? '127.0.0.1' : '127.0.0.1'}:${server.port}` : ''
+  const copy = (t: string): void => {
+    void navigator.clipboard.writeText(t)
+    notify('Kopiert')
+  }
+
+  return (
+    <div className="settings-view">
+      <section className="card">
+        <h3>Bibliothek (Lieder, Ereignisse, Szenen)</h3>
+        <div className="row gap">
+          <code className="grow">{s.libraryPath}</code>
+          <button onClick={() => void chooseLibrary()}>Ordner wählen …</button>
+          <button onClick={() => void window.api!.openPath(s.libraryPath)}>Im Finder zeigen</button>
+        </div>
+        <p className="hint">
+          Lieder werden als <b>OpenLyrics-Dateien (.xml)</b> gespeichert, Ereignisse und Szenen als JSON. Liegt der Ordner in deinem
+          <b> Nextcloud-Ordner</b> (Nextcloud-Desktop-App), wird alles automatisch synchronisiert und Änderungen von anderen Rechnern erscheinen sofort.
+        </p>
+        <div className="row gap">
+          <label className="inline">
+            <input type="radio" checked={s.storageMode === 'folder'} onChange={() => void save({ storageMode: 'folder' })} /> Nur Ordner (empfohlen mit Nextcloud-Desktop-App)
+          </label>
+          <label className="inline">
+            <input type="radio" checked={s.storageMode === 'webdav'} onChange={() => setS({ ...s, storageMode: 'webdav' })} /> Direkt mit Nextcloud verbinden (WebDAV)
+          </label>
+        </div>
+        {s.storageMode === 'webdav' && (
+          <div className="form grid2">
+            <div>
+              <label>Nextcloud-Adresse</label>
+              <input value={s.webdav.url} placeholder="https://cloud.meine-gemeinde.de" onChange={(e) => setS({ ...s, webdav: { ...s.webdav, url: e.target.value } })} />
+            </div>
+            <div>
+              <label>Ordner in der Nextcloud</label>
+              <input value={s.webdav.remotePath} onChange={(e) => setS({ ...s, webdav: { ...s.webdav, remotePath: e.target.value } })} />
+            </div>
+            <div>
+              <label>Benutzername</label>
+              <input value={s.webdav.username} onChange={(e) => setS({ ...s, webdav: { ...s.webdav, username: e.target.value } })} />
+            </div>
+            <div>
+              <label>App-Passwort {s.webdav.hasPassword && <span className="ok">✓ gespeichert</span>}</label>
+              <input type="password" value={pw} placeholder={s.webdav.hasPassword ? '••••••••' : 'Nextcloud → Einstellungen → Sicherheit → App-Passwort'} onChange={(e) => setPw(e.target.value)} />
+            </div>
+            <label className="inline">
+              <input type="checkbox" checked={s.webdav.autoSync} onChange={(e) => setS({ ...s, webdav: { ...s.webdav, autoSync: e.target.checked } })} /> Automatisch beim Start und nach jeder Änderung synchronisieren
+            </label>
+            <div className="row gap">
+              <button disabled={busy} onClick={() => void sync(true)}>Verbindung testen</button>
+              <button className="primary" disabled={busy} onClick={() => void sync(false)}>{busy ? 'Synchronisiere …' : 'Speichern & jetzt synchronisieren'}</button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="card">
+        <h3>OBS</h3>
+        <p className="hint">In OBS eine <b>Browser</b>-Quelle hinzufügen, Breite 1920, Höhe 1080 und diese Adresse eintragen:</p>
+        <UrlRow label="Ausgabe" url={`${base}/output`} copy={copy} />
+        <UrlRow label="Transparent (Bauchbinde)" url={`${base}/output?transparent=1`} copy={copy} />
+        <UrlRow label="Bühnenansicht" url={`${base}/stage`} copy={copy} />
+        <p className="hint">Tipp: Für eine Bauchbinde in OBS die Szene „Bauchbinde (für OBS)“ live schalten und die transparente Adresse verwenden. Ton von Videos: in den Eigenschaften der Browserquelle „Audio über OBS steuern“ aktivieren.</p>
+      </section>
+
+      <section className="card">
+        <h3>Stream Deck & Fernsteuerung</h3>
+        <p className="hint">
+          <b>Elgato-Software:</b> Das Presenter-Pro-Plugin installieren (Datei <code>Presenter-Pro.streamDeckPlugin</code> aus dem Download doppelklicken) – dann gibt es fertige Tasten für Weiter, Zurück, Schwarz usw. mit Anzeige der aktuellen Folie.
+          Ohne Plugin: Aktion <i>„Website“</i> mit Häkchen <i>„Im Hintergrund GET-Anfrage senden“</i> und eine der Adressen unten – oder Aktion <i>„Hotkey“</i> mit den Tastenkürzeln weiter unten.
+        </p>
+        <p className="hint"><b>Bitfocus Companion:</b> Modul „Generic HTTP“ → GET-Anfrage auf die Adressen unten.</p>
+        <div className="api-list">
+          {['next', 'prev', 'nextItem', 'prevItem', 'black', 'clear', 'clearAll', 'goto/1', 'item/1', 'scene/Vollbild', 'status'].map((c) => (
+            <UrlRow key={c} label="" url={`${base}/api/${c}`} copy={copy} />
+          ))}
+        </div>
+        <div className="row gap">
+          <label className="inline">
+            Port <input type="number" value={s.serverPort} style={{ width: 90 }} onChange={(e) => setS({ ...s, serverPort: Number(e.target.value) })} onBlur={() => void save({ serverPort: s.serverPort })} />
+          </label>
+          <label className="inline">
+            <input type="checkbox" checked={s.allowNetwork} onChange={(e) => void save({ allowNetwork: e.target.checked })} /> Im Netzwerk freigeben (z. B. Companion oder OBS auf anderem Rechner)
+          </label>
+        </div>
+      </section>
+
+      <section className="card">
+        <h3>Globale Tastenkürzel</h3>
+        <p className="hint">Funktionieren auch, wenn ein anderes Programm im Vordergrund ist. Format z. B. <code>Control+Alt+Right</code>, <code>F13</code>, <code>CommandOrControl+Shift+N</code>.</p>
+        <label className="inline">
+          <input type="checkbox" checked={s.shortcutsEnabled} onChange={(e) => void save({ shortcutsEnabled: e.target.checked })} /> Aktiv
+        </label>
+        <div className="grid2 form">
+          {(Object.keys(SHORTCUT_LABELS) as (keyof Shortcuts)[]).map((k) => (
+            <div key={k}>
+              <label>{SHORTCUT_LABELS[k]}</label>
+              <input
+                value={s.shortcuts[k]}
+                onChange={(e) => setS({ ...s, shortcuts: { ...s.shortcuts, [k]: e.target.value } })}
+                onBlur={() => void save({ shortcuts: s.shortcuts })}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="card">
+        <h3>PowerPoint-Import</h3>
+        <p>
+          {tools?.libreOffice ? (
+            <span className="ok">✓ LibreOffice gefunden: <code>{tools.libreOffice}</code></span>
+          ) : tools?.keynote ? (
+            <span className="ok">✓ Keynote wird verwendet (für beste Ergebnisse LibreOffice installieren)</span>
+          ) : (
+            <span className="danger-text">✗ Kein Konverter gefunden – bitte LibreOffice installieren (kostenlos von libreoffice.org).</span>
+          )}
+        </p>
+        <p className="hint">PowerPoint-Dateien bleiben mit dem Original verknüpft: Wird die Datei geändert, werden die Folien automatisch neu erzeugt. Sprecher-Notizen werden übernommen.</p>
+        <label>Eigener Pfad zu LibreOffice (optional)</label>
+        <div className="row gap">
+          <input className="grow" value={s.libreOfficePath} placeholder="/Applications/LibreOffice.app/Contents/MacOS/soffice" onChange={(e) => setS({ ...s, libreOfficePath: e.target.value })} />
+          <button onClick={() => void save({ libreOfficePath: s.libreOfficePath }).then(() => window.api!.pptxTools().then(setTools))}>Übernehmen</button>
+        </div>
+      </section>
+
+      <section className="card">
+        <h3>Darstellung</h3>
+        <div className="row gap">
+          <label className="inline">
+            Überblendung (ms)
+            <input type="number" min={0} max={3000} step={50} value={s.transitionMs} style={{ width: 90 }} onChange={(e) => setS({ ...s, transitionMs: Number(e.target.value) })} onBlur={() => void save({ transitionMs: s.transitionMs })} />
+          </label>
+          <label className="inline">
+            Standard-Szene
+            <select value={s.defaultSceneId ?? ''} onChange={(e) => void save({ defaultSceneId: e.target.value || null })}>
+              {scenes.map((sc) => (
+                <option key={sc.id} value={sc.id}>{sc.name}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function UrlRow({ label, url, copy }: { label: string; url: string; copy: (t: string) => void }) {
+  return (
+    <div className="url-row">
+      {label && <span className="url-label">{label}</span>}
+      <code className="grow">{url}</code>
+      <button className="small" onClick={() => copy(url)}>Kopieren</button>
+    </div>
+  )
+}

@@ -1,0 +1,61 @@
+import type {
+  DisplayInfo, EventSummary, LiveFrame, PptxInfo, PresentationConfig, RemoteCommand, Scene,
+  RawFrame, ServerInfo, Settings, ShowEvent, Song, SongSummary, StageInfo, SyncResult
+} from '../shared/types'
+
+export type PptxLoadResult =
+  | { status: 'ready'; info: PptxInfo }
+  | { status: 'render'; pdfPath: string; mtimeMs: number; notes: string[] }
+  | { status: 'error'; error: string }
+
+type Off = () => void
+
+export interface Api {
+  platform: string
+  getSettings(): Promise<Settings>
+  saveSettings(patch: Partial<Settings>): Promise<{ settings: Settings; shortcutErrors: string[] }>
+  setWebdavPassword(pw: string): Promise<void>
+  listSongs(): Promise<SongSummary[]>
+  getSong(id: string): Promise<Song | null>
+  saveSong(song: Song): Promise<Song>
+  deleteSong(id: string): Promise<void>
+  importSongs(paths: string[]): Promise<{ imported: Song[]; errors: string[] }>
+  listEvents(): Promise<EventSummary[]>
+  getEvent(id: string): Promise<ShowEvent | null>
+  saveEvent(ev: ShowEvent): Promise<ShowEvent>
+  deleteEvent(id: string): Promise<void>
+  listScenes(): Promise<Scene[]>
+  saveScene(s: Scene): Promise<Scene>
+  deleteScene(id: string): Promise<void>
+  openFiles(opts: { title: string; extensions: string[]; multi: boolean }): Promise<string[]>
+  openFolder(title: string): Promise<string | null>
+  filesExist(paths: string[]): Promise<Record<string, boolean>>
+  fileMtime(path: string): Promise<number>
+  showItem(p: string): Promise<void>
+  openPath(p: string): Promise<string>
+  openExternal(url: string): Promise<void>
+  loadPptx(path: string, force?: boolean): Promise<PptxLoadResult>
+  savePptx(path: string, mtimeMs: number, notes: string[], pngs: Uint8Array[]): Promise<PptxInfo>
+  pptxTools(): Promise<{ libreOffice: string | null; keynote: boolean }>
+  mediaUrls(paths: string[]): Promise<{ base: string; urls: Record<string, string> }>
+  askCamera(): Promise<boolean>
+  setLive(raw: RawFrame, stage: StageInfo): Promise<LiveFrame>
+  listDisplays(): Promise<DisplayInfo[]>
+  startPresentation(cfg: PresentationConfig): Promise<{ ok: boolean; message: string }>
+  stopPresentation(): Promise<void>
+  presentationState(): Promise<{ output: boolean; stage: boolean }>
+  serverInfo(): Promise<ServerInfo>
+  syncNow(): Promise<SyncResult>
+  testSync(): Promise<SyncResult>
+  onCommand(fn: (c: RemoteCommand) => void): Off
+  onLiveFrame(fn: (f: LiveFrame) => void): Off
+  onPresentationChanged(fn: (s: { output: boolean; stage: boolean }) => void): Off
+  onDisplaysChanged(fn: (d: DisplayInfo[]) => void): Off
+  onPptxChanged(fn: (path: string) => void): Off
+  onLibraryChanged(fn: () => void): Off
+  onSyncResult(fn: (r: SyncResult) => void): Off
+}
+
+declare global {
+  interface Window { api?: Api }
+}

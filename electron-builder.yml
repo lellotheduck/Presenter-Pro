@@ -1,0 +1,30 @@
+appId: de.presenterpro.app
+productName: Presenter-Pro
+copyright: Presenter-Pro
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**
+  - package.json
+mac:
+  target:
+    - target: dmg
+      arch: [arm64]
+    - target: zip
+      arch: [arm64]
+  category: public.app-category.productivity
+  icon: build/icon.png
+  # Ad-hoc-Signatur (ohne Apple-Entwicklerkonto). Beim ersten Start: Rechtsklick → Öffnen.
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  minimumSystemVersion: "12.0"
+  extendInfo:
+    NSCameraUsageDescription: Presenter-Pro zeigt Kamerabilder in Szenen an.
+    NSMicrophoneUsageDescription: Presenter-Pro benötigt das Mikrofon nur, wenn eine Kamera mit Ton verwendet wird.
+    NSAppleEventsUsageDescription: Presenter-Pro nutzt Keynote, um PowerPoint-Dateien umzuwandeln, falls LibreOffice fehlt.
+dmg:
+  title: Presenter-Pro
+  writeUpdateInfo: false
+publish: null

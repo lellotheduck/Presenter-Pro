@@ -1,0 +1,379 @@
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, screen, session, shell, systemPreferences } from 'electron'
+import { existsSync, mkdirSync, statSync, watch, type FSWatcher } from 'node:fs'
+import { join } from 'node:path'
+import type { DisplayInfo, PresentationConfig, RemoteCommand, Settings, StageInfo } from '@shared/types'
+import * as lib from './library'
+import { getSettings, saveSettings, setWebdavPassword } from './settings'
+import { closeWatchers, findLibreOffice, hasKeynote, loadPptx, saveRenderedSlides } from './pptx'
+import { baseUrl, mediaUrl, serverInfo, startServer, stopServer } from './server'
+import { setFrame, setPresenting, setStage, type RawFrame } from './live'
+import { syncNow, testConnection } from './webdav'
+
+const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL
+let mainWindow: BrowserWindow | null = null
+let outputWindow: BrowserWindow | null = null
+let stageWindow: BrowserWindow | null = null
+
+const preload = join(__dirname, '../preload/index.js')
+const rendererDir = join(__dirname, '../renderer')
+
+// ------------------------------------------------------------------ Fenster
+
+function createMainWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 1500,
+    height: 920,
+    minWidth: 1100,
+    minHeight: 680,
+    title: 'Presenter-Pro',
+    backgroundColor: '#16181d',
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    show: false,
+    webPreferences: { preload, sandbox: false, backgroundThrottling: false }
+  })
+  mainWindow.once('ready-to-show', () => mainWindow?.show())
+  mainWindow.on('closed', () => {
+    mainWindow = null
+    stopPresentation()
+    app.quit()
+  })
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  if (isDev) void mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL!)
+  else void mainWindow.loadFile(join(rendererDir, 'index.html'))
+}
+
+function displayList(): DisplayInfo[] {
+  const primary = screen.getPrimaryDisplay().id
+  return screen.getAllDisplays().map((d, i) => ({
+    id: d.id,
+    label: d.label || `Bildschirm ${i + 1}`,
+    width: Math.round(d.size.width * d.scaleFactor),
+    height: Math.round(d.size.height * d.scaleFactor),
+    primary: d.id === primary
+  }))
+}
+
+function createPresentationWindow(displayId: number, page: 'output' | 'stage'): BrowserWindow | null {
+  const display = screen.getAllDisplays().find((d) => d.id === displayId)
+  if (!display) return null
+  const { x, y, width, height } = display.bounds
+  const win = new BrowserWindow({
+    x,
+    y,
+    width,
+    height,
+    frame: false,
+    show: false,
+    backgroundColor: '#000000',
+    title: page === 'output' ? 'Presenter-Pro – Ausgabe' : 'Presenter-Pro – Bühnenansicht',
+    enableLargerThanScreen: true,
+    hasShadow: false,
+    skipTaskbar: true,
+    webPreferences: { preload, sandbox: false, backgroundThrottling: false }
+  })
+  win.setMenuBarVisibility(false)
+  win.once('ready-to-show', () => {
+    win.setBounds(display.bounds)
+    if (process.platform === 'darwin') win.setSimpleFullScreen(true)
+    else win.setFullScreen(true)
+    // Ausgabe nicht fokussieren, damit Tastatur & andere Programme frei bleiben
+    win.showInactive()
+    if (page === 'output') win.setAlwaysOnTop(true, 'screen-saver')
+  })
+  void win.loadURL(`${baseUrl()}/${page}?window=1`)
+  return win
+}
+
+function startPresentation(cfg: PresentationConfig): { ok: boolean; message: string } {
+  stopPresentation()
+  saveSettings({ presentation: cfg })
+  if (cfg.outputDisplayId == null) return { ok: false, message: 'Bitte einen Bildschirm für die Ausgabe wählen.' }
+  outputWindow = createPresentationWindow(cfg.outputDisplayId, 'output')
+  if (!outputWindow) return { ok: false, message: 'Der gewählte Bildschirm ist nicht verfügbar.' }
+  outputWindow.on('closed', () => {
+    outputWindow = null
+    notifyPresentation()
+  })
+  if (cfg.stageDisplayId != null && cfg.stageDisplayId !== cfg.outputDisplayId) {
+    stageWindow = createPresentationWindow(cfg.stageDisplayId, 'stage')
+    stageWindow?.on('closed', () => {
+      stageWindow = null
+      notifyPresentation()
+    })
+  }
+  notifyPresentation()
+  return { ok: true, message: '' }
+}
+
+function stopPresentation(): void {
+  for (const w of [outputWindow, stageWindow]) if (w && !w.isDestroyed()) w.destroy()
+  outputWindow = null
+  stageWindow = null
+  notifyPresentation()
+}
+
+function presentationState(): { output: boolean; stage: boolean } {
+  return { output: !!outputWindow, stage: !!stageWindow }
+}
+
+function notifyPresentation(): void {
+  setPresenting(!!outputWindow)
+  mainWindow?.webContents.send('presentation:changed', presentationState())
+}
+
+// ------------------------------------------------------------------ Fernsteuerung
+
+function sendCommand(cmd: RemoteCommand): void {
+  mainWindow?.webContents.send('remote:command', cmd)
+}
+
+function registerShortcuts(): string[] {
+  globalShortcut.unregisterAll()
+  const s = getSettings()
+  if (!s.shortcutsEnabled) return []
+  const failed: string[] = []
+  for (const [cmd, acc] of Object.entries(s.shortcuts)) {
+    if (!acc) continue
+    try {
+      if (!globalShortcut.register(acc, () => sendCommand(cmd as RemoteCommand))) failed.push(acc)
+    } catch {
+      failed.push(acc)
+    }
+  }
+  return failed
+}
+
+// ------------------------------------------------------------------ Bibliothek überwachen (z. B. Nextcloud-Sync-Client)
+
+let libWatchers: FSWatcher[] = []
+let libTimer: NodeJS.Timeout | undefined
+function watchLibrary(): void {
+  libWatchers.forEach((w) => w.close())
+  libWatchers = []
+  for (const kind of ['songs', 'events', 'scenes'] as const) {
+    try {
+      const w = watch(lib.libDir(kind), () => {
+        clearTimeout(libTimer)
+        libTimer = setTimeout(() => mainWindow?.webContents.send('library:changed'), 800)
+      })
+      w.on('error', () => {})
+      libWatchers.push(w)
+    } catch {
+      /* ignorieren */
+    }
+  }
+}
+
+async function syncAndNotify(): Promise<void> {
+  const r = await syncNow()
+  if (r.downloaded > 0) mainWindow?.webContents.send('library:changed')
+  mainWindow?.webContents.send('sync:result', r)
+}
+
+let syncTimer: NodeJS.Timeout | undefined
+function scheduleSync(): void {
+  const s = getSettings()
+  if (s.storageMode !== 'webdav' || !s.webdav.autoSync) return
+  clearTimeout(syncTimer)
+  syncTimer = setTimeout(() => void syncAndNotify(), 2000)
+}
+
+// ------------------------------------------------------------------ IPC
+
+function registerIpc(): void {
+  const handle = <T extends unknown[], R>(ch: string, fn: (...args: T) => R): void => {
+    ipcMain.handle(ch, (_e, ...args) => fn(...(args as T)))
+  }
+
+  handle('settings:get', () => getSettings())
+  handle('settings:save', async (patch: Partial<Settings>) => {
+    const before = getSettings()
+    const s = saveSettings(patch)
+    if (patch.libraryPath && patch.libraryPath !== before.libraryPath) {
+      mkdirSync(s.libraryPath, { recursive: true })
+      watchLibrary()
+      mainWindow?.webContents.send('library:changed')
+    }
+    let shortcutErrors: string[] = []
+    if (patch.shortcuts || patch.shortcutsEnabled !== undefined) shortcutErrors = registerShortcuts()
+    if ((patch.serverPort && patch.serverPort !== before.serverPort) || (patch.allowNetwork !== undefined && patch.allowNetwork !== before.allowNetwork)) {
+      await stopServer()
+      await launchServer()
+    }
+    return { settings: s, shortcutErrors }
+  })
+  handle('settings:setWebdavPassword', (pw: string) => setWebdavPassword(pw))
+
+  handle('songs:list', () => lib.listSongs())
+  handle('songs:get', (id: string) => lib.readSong(id))
+  handle('songs:save', (song) => {
+    const r = lib.saveSong(song as never)
+    scheduleSync()
+    return r
+  })
+  handle('songs:delete', (id: string) => {
+    lib.deleteSong(id)
+    scheduleSync()
+  })
+  handle('songs:import', (paths: string[]) => {
+    const r = lib.importSongFiles(paths)
+    scheduleSync()
+    return r
+  })
+
+  handle('events:list', () => lib.listEvents())
+  handle('events:get', (id: string) => lib.readEvent(id))
+  handle('events:save', (ev) => {
+    const r = lib.saveEvent(ev as never)
+    scheduleSync()
+    return r
+  })
+  handle('events:delete', (id: string) => {
+    lib.deleteEvent(id)
+    scheduleSync()
+  })
+
+  handle('scenes:list', () => lib.listScenes())
+  handle('scenes:save', (scene) => {
+    const r = lib.saveScene(scene as never)
+    scheduleSync()
+    return r
+  })
+  handle('scenes:delete', (id: string) => {
+    lib.deleteScene(id)
+    scheduleSync()
+  })
+
+  handle('dialog:openFiles', async (opts: { title: string; extensions: string[]; multi: boolean }) => {
+    const r = await dialog.showOpenDialog(mainWindow!, {
+      title: opts.title,
+      properties: opts.multi ? ['openFile', 'multiSelections'] : ['openFile'],
+      filters: opts.extensions.length ? [{ name: opts.title, extensions: opts.extensions }] : []
+    })
+    return r.canceled ? [] : r.filePaths
+  })
+  handle('dialog:openFolder', async (title: string) => {
+    const r = await dialog.showOpenDialog(mainWindow!, { title, properties: ['openDirectory', 'createDirectory'] })
+    return r.canceled ? null : r.filePaths[0]
+  })
+
+  handle('files:exist', (paths: string[]) => Object.fromEntries(paths.map((p) => [p, existsSync(p)])))
+  handle('files:mtime', (path: string) => (existsSync(path) ? statSync(path).mtimeMs : 0))
+  handle('shell:showItem', (p: string) => shell.showItemInFolder(p))
+  handle('shell:openPath', (p: string) => shell.openPath(p))
+  handle('shell:openExternal', (url: string) => shell.openExternal(url))
+
+  handle('pptx:load', (path: string, force?: boolean) => loadPptx(path, force))
+  handle('pptx:save', (path: string, mtimeMs: number, notes: string[], pngs: Uint8Array[]) =>
+    saveRenderedSlides(path, mtimeMs, notes, pngs)
+  )
+  handle('pptx:tools', () => ({ libreOffice: findLibreOffice(), keynote: hasKeynote() }))
+
+  handle('media:urls', (paths: string[]) => ({
+    base: baseUrl(),
+    urls: Object.fromEntries(paths.map((p) => [p, mediaUrl(p)]))
+  }))
+  handle('media:askCamera', async () =>
+    process.platform === 'darwin' ? systemPreferences.askForMediaAccess('camera') : true
+  )
+
+  handle('live:set', (raw: RawFrame, stage: StageInfo) => {
+    setStage(stage)
+    const frame = setFrame(raw, mediaUrl)
+    mainWindow?.webContents.send('live:frame', frame)
+    return frame
+  })
+
+  handle('displays:list', () => displayList())
+  handle('presentation:start', (cfg: PresentationConfig) => startPresentation(cfg))
+  handle('presentation:stop', () => stopPresentation())
+  handle('presentation:state', () => presentationState())
+
+  handle('server:info', () => serverInfo())
+  handle('sync:now', async () => {
+    const r = await syncNow()
+    if (r.downloaded > 0) mainWindow?.webContents.send('library:changed')
+    return r
+  })
+  handle('sync:test', () => testConnection())
+  handle('shortcuts:register', () => registerShortcuts())
+}
+
+async function launchServer(): Promise<void> {
+  const s = getSettings()
+  try {
+    const port = await startServer({
+      port: s.serverPort,
+      allowNetwork: s.allowNetwork,
+      rendererDir,
+      devUrl: isDev ? process.env.ELECTRON_RENDERER_URL : undefined,
+      onCommand: sendCommand
+    })
+    if (port !== s.serverPort) console.warn(`Port ${s.serverPort} belegt – verwende ${port}`)
+  } catch (e) {
+    dialog.showErrorBox('Server konnte nicht starten', (e as Error).message)
+  }
+}
+
+function buildMenu(): void {
+  const template: Electron.MenuItemConstructorOptions[] = [
+    ...(process.platform === 'darwin'
+      ? [{ role: 'appMenu' as const, label: 'Presenter-Pro' }]
+      : []),
+    { role: 'fileMenu', label: 'Ablage' },
+    { role: 'editMenu', label: 'Bearbeiten' },
+    {
+      label: 'Darstellung',
+      submenu: [{ role: 'reload', label: 'Neu laden' }, { role: 'toggleDevTools', label: 'Entwicklerwerkzeuge' }, { type: 'separator' }, { role: 'togglefullscreen', label: 'Vollbild' }]
+    },
+    { role: 'windowMenu', label: 'Fenster' }
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+// ------------------------------------------------------------------ Start
+
+app.setName('Presenter-Pro')
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.focus()
+    }
+  })
+
+  app.whenReady().then(async () => {
+    mkdirSync(getSettings().libraryPath, { recursive: true })
+    session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media' || permission === 'fullscreen'))
+    buildMenu()
+    registerIpc()
+    await launchServer()
+    createMainWindow()
+    registerShortcuts()
+    watchLibrary()
+    scheduleSync()
+
+    const onDisplays = (): void => {
+      mainWindow?.webContents.send('displays:changed', displayList())
+      const ids = new Set(screen.getAllDisplays().map((d) => d.id))
+      const cfg = getSettings().presentation
+      if (outputWindow && cfg.outputDisplayId != null && !ids.has(cfg.outputDisplayId)) stopPresentation()
+    }
+    screen.on('display-added', onDisplays)
+    screen.on('display-removed', onDisplays)
+    screen.on('display-metrics-changed', onDisplays)
+  })
+
+  app.on('will-quit', () => {
+    globalShortcut.unregisterAll()
+    closeWatchers()
+    void stopServer()
+  })
+  app.on('window-all-closed', () => app.quit())
+}

@@ -1,0 +1,222 @@
+// Gemeinsame Datentypen für Haupt-, Preload- und Renderer-Prozess.
+
+/** Ein Abschnitt eines Liedes, z. B. Strophe 1 oder Refrain. */
+export interface SongSection {
+  /** OpenLyrics-Kennung, z. B. "v1", "c", "b" */
+  key: string
+  /** Folien dieses Abschnitts (jede Folie = mehrere Zeilen Text) */
+  slides: string[]
+}
+
+export interface Song {
+  /** Dateiname ohne Endung – eindeutig innerhalb der Bibliothek */
+  id: string
+  title: string
+  author: string
+  copyright: string
+  ccli: string
+  /** Reihenfolge der Abschnitte, z. B. ["v1","c","v2","c"] – leer = Reihenfolge der Abschnitte */
+  verseOrder: string[]
+  sections: SongSection[]
+  keywords: string
+  updatedAt: string
+}
+
+export type SongSummary = Pick<Song, 'id' | 'title' | 'author' | 'ccli' | 'updatedAt'> & { firstLine: string }
+
+/** Textstil des Inhalts (Liedtext / Textfolien) – gehört zur Inhaltsebene einer Szene */
+export interface TextStyle {
+  fontFamily: string
+  fontSize: number // in px bezogen auf 1920×1080
+  fontWeight: number
+  color: string
+  align: 'left' | 'center' | 'right'
+  valign: 'top' | 'middle' | 'bottom'
+  lineHeight: number
+  shadow: boolean
+  outline: number // px
+  uppercase: boolean
+  padding: number // px
+  boxColor: string // Hintergrundbox hinter dem Text ('' = keine)
+}
+
+export type LayerType = 'content' | 'image' | 'video' | 'color' | 'text' | 'web' | 'camera'
+
+export interface SceneLayer {
+  id: string
+  name: string
+  type: LayerType
+  visible: boolean
+  /** Position und Größe in Prozent der Ausgabe */
+  x: number
+  y: number
+  w: number
+  h: number
+  opacity: number // 0–1
+  fit: 'cover' | 'contain' | 'fill'
+  path?: string // image/video
+  loop?: boolean
+  muted?: boolean
+  color?: string // color
+  text?: string // text
+  url?: string // web
+  deviceId?: string // camera
+  style?: TextStyle // content/text
+}
+
+export interface Scene {
+  id: string
+  name: string
+  /** Ebenen von unten nach oben */
+  layers: SceneLayer[]
+  updatedAt: string
+}
+
+export type EventItemType = 'song' | 'pptx' | 'media' | 'text' | 'scene' | 'header'
+
+interface BaseItem {
+  id: string
+  type: EventItemType
+  title: string
+  notes: string
+  /** Optional: beim Live-Schalten automatisch diese Szene aktivieren */
+  sceneId?: string
+}
+export interface SongItem extends BaseItem { type: 'song'; songId: string }
+export interface PptxItem extends BaseItem { type: 'pptx'; path: string }
+export interface MediaItem extends BaseItem { type: 'media'; path: string; loop: boolean }
+export interface TextItem extends BaseItem { type: 'text'; slides: { text: string; notes: string }[] }
+export interface SceneItem extends BaseItem { type: 'scene' }
+export interface HeaderItem extends BaseItem { type: 'header' }
+export type EventItem = SongItem | PptxItem | MediaItem | TextItem | SceneItem | HeaderItem
+
+export interface ShowEvent {
+  id: string
+  name: string
+  date: string // YYYY-MM-DD
+  items: EventItem[]
+  updatedAt: string
+}
+
+export type EventSummary = Pick<ShowEvent, 'id' | 'name' | 'date' | 'updatedAt'> & { itemCount: number }
+
+/** Inhalt einer einzelnen Folie */
+export type SlideContent =
+  | { kind: 'text'; text: string }
+  | { kind: 'image'; path: string }
+  | { kind: 'video'; path: string; loop: boolean }
+  | { kind: 'blank' }
+
+export interface Slide {
+  id: string
+  label: string
+  /** Abschnittsgruppe, z. B. "Refrain" – für Farbe/Beschriftung */
+  group?: string
+  content: SlideContent
+  notes: string
+}
+
+/** Ergebnis der PPTX-Konvertierung */
+export interface PptxInfo {
+  path: string
+  mtimeMs: number
+  slides: { image: string; notes: string }[]
+  error?: string
+}
+
+/** Medienreferenz, aufgelöst für die Ausgabe (URL über den lokalen Server) */
+export type ResolvedContent =
+  | { kind: 'text'; text: string }
+  | { kind: 'image'; url: string }
+  | { kind: 'video'; url: string; loop: boolean }
+  | { kind: 'blank' }
+
+export interface ResolvedLayer extends Omit<SceneLayer, 'path'> { src?: string }
+
+/** Was die Ausgabefenster / OBS anzeigen */
+export interface LiveFrame {
+  sceneId: string | null
+  layers: ResolvedLayer[]
+  content: ResolvedContent
+  /** Schlüssel ändert sich bei jeder neuen Folie (für Überblendung) */
+  contentKey: string
+  blackout: boolean
+  hideContent: boolean
+  hideMedia: boolean
+  transitionMs: number
+}
+
+/** Was die Bühnenansicht (Notizen) / Stream Deck anzeigt */
+export interface StageInfo {
+  eventName: string
+  itemTitle: string
+  slideLabel: string
+  slideIndex: number
+  slideCount: number
+  currentText: string
+  nextText: string
+  nextLabel: string
+  notes: string
+  message: string
+}
+
+export type RemoteCommand =
+  | 'next' | 'prev' | 'nextItem' | 'prevItem' | 'first'
+  | 'clear' | 'black' | 'clearAll' | 'hideMedia'
+  | { type: 'goto'; index: number }
+  | { type: 'scene'; name: string }
+  | { type: 'item'; index: number }
+
+export interface DisplayInfo {
+  id: number
+  label: string
+  width: number
+  height: number
+  primary: boolean
+}
+
+export interface PresentationConfig {
+  outputDisplayId: number | null
+  stageDisplayId: number | null
+}
+
+export interface Shortcuts {
+  next: string
+  prev: string
+  nextItem: string
+  prevItem: string
+  black: string
+  clear: string
+  clearAll: string
+}
+
+export interface Settings {
+  /** Ordner der Bibliothek (Lieder, Ereignisse, Szenen) – z. B. im Nextcloud-Sync-Ordner */
+  libraryPath: string
+  storageMode: 'folder' | 'webdav'
+  webdav: { url: string; username: string; remotePath: string; hasPassword: boolean; autoSync: boolean }
+  libreOfficePath: string
+  serverPort: number
+  allowNetwork: boolean
+  shortcutsEnabled: boolean
+  shortcuts: Shortcuts
+  presentation: PresentationConfig
+  transitionMs: number
+  defaultSceneId: string | null
+}
+
+export interface SyncResult { ok: boolean; downloaded: number; uploaded: number; message: string }
+
+export interface ServerInfo { port: number; addresses: string[] }
+
+/** Live-Bild vor dem Auflösen der Dateipfade (vom Steuerfenster an den Hauptprozess) */
+export interface RawFrame {
+  sceneId: string | null
+  layers: SceneLayer[]
+  content: SlideContent
+  contentKey: string
+  blackout: boolean
+  hideContent: boolean
+  hideMedia: boolean
+  transitionMs: number
+}

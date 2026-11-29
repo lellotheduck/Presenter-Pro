@@ -1,0 +1,7 @@
+node_modules/
+out/
+dist/
+streamdeck/dist/
+.DS_Store
+*.log
+streamdeck/com.presenterpro.remote.sdPlugin/bin/

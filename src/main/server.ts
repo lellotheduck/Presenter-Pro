@@ -1,0 +1,237 @@
+// Lokaler HTTP- und WebSocket-Server:
+//  • /output, /stage      → Ausgabe als Webseite (OBS-Browserquelle, Ausgabefenster)
+//  • /media/<token>/...   → Bilder, Videos, PPTX-Folien für die Ausgabe
+//  • /api/<befehl>        → Fernsteuerung (Stream Deck, Bitfocus Companion, curl …)
+//  • /ws                  → Live-Status und Befehle in Echtzeit
+import { createHash, randomBytes } from 'node:crypto'
+import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { networkInterfaces } from 'node:os'
+import { extname, join, normalize, resolve } from 'node:path'
+import { WebSocketServer, type WebSocket } from 'ws'
+import type { RemoteCommand, ServerInfo } from '@shared/types'
+import { getStatus, onLiveChange, getFrame, getStage } from './live'
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.bmp': 'image/bmp',
+  '.tif': 'image/tiff',
+  '.tiff': 'image/tiff',
+  '.heic': 'image/heic',
+  '.mp4': 'video/mp4',
+  '.m4v': 'video/mp4',
+  '.mov': 'video/quicktime',
+  '.webm': 'video/webm',
+  '.mkv': 'video/x-matroska',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.wasm': 'application/wasm',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav'
+}
+
+const SECRET = randomBytes(16).toString('hex')
+const mediaTokens = new Map<string, string>()
+
+let server: Server | null = null
+let wss: WebSocketServer | null = null
+let currentPort = 0
+let rendererDir = ''
+let devUrl = ''
+let commandHandler: (c: RemoteCommand) => void = () => {}
+
+/** Gibt den (relativen) Pfad zurück, unter dem die Datei ausgeliefert wird. Nur registrierte Dateien sind abrufbar. */
+export function mediaUrl(path: string): string {
+  const token = createHash('sha256').update(SECRET + path).digest('hex').slice(0, 24)
+  mediaTokens.set(token, path)
+  const name = encodeURIComponent(path.split(/[\\/]/).pop() ?? 'datei')
+  return `/media/${token}/${name}`
+}
+
+export function serverInfo(): ServerInfo {
+  const addresses = ['127.0.0.1']
+  for (const list of Object.values(networkInterfaces()))
+    for (const a of list ?? []) if (a.family === 'IPv4' && !a.internal) addresses.push(a.address)
+  return { port: currentPort, addresses }
+}
+
+export function baseUrl(): string {
+  return `http://127.0.0.1:${currentPort}`
+}
+
+function parseCommand(path: string, query: URLSearchParams): RemoteCommand | null {
+  const [cmd, arg] = path.split('/').filter(Boolean)
+  const simple = ['next', 'prev', 'nextItem', 'prevItem', 'first', 'clear', 'black', 'clearAll', 'hideMedia']
+  const found = simple.find((s) => s.toLowerCase() === (cmd ?? '').toLowerCase())
+  if (found) return found as RemoteCommand
+  const value = arg ?? query.get('value') ?? query.get('index') ?? query.get('name') ?? ''
+  if (cmd === 'goto' || cmd === 'slide') return { type: 'goto', index: Math.max(0, parseInt(value, 10) - 1) }
+  if (cmd === 'item') return { type: 'item', index: Math.max(0, parseInt(value, 10) - 1) }
+  if (cmd === 'scene') return { type: 'scene', name: decodeURIComponent(value) }
+  return null
+}
+
+function sendJson(res: ServerResponse, code: number, data: unknown): void {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' })
+  res.end(JSON.stringify(data))
+}
+
+function serveFile(req: IncomingMessage, res: ServerResponse, file: string): void {
+  if (!existsSync(file) || !statSync(file).isFile()) {
+    res.writeHead(404).end('Nicht gefunden')
+    return
+  }
+  const size = statSync(file).size
+  const type = MIME[extname(file).toLowerCase()] ?? 'application/octet-stream'
+  const range = req.headers.range && /bytes=(\d*)-(\d*)/.exec(req.headers.range)
+  const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-cache' }
+  if (range) {
+    const start = range[1] ? parseInt(range[1], 10) : 0
+    const end = range[2] ? Math.min(parseInt(range[2], 10), size - 1) : size - 1
+    if (start >= size || start > end) {
+      res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end()
+      return
+    }
+    res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 })
+    if (req.method === 'HEAD') return void res.end()
+    createReadStream(file, { start, end }).pipe(res)
+  } else {
+    res.writeHead(200, { ...headers, 'Content-Length': size })
+    if (req.method === 'HEAD') return void res.end()
+    createReadStream(file).pipe(res)
+  }
+}
+
+function handle(req: IncomingMessage, res: ServerResponse): void {
+  const url = new URL(req.url ?? '/', 'http://localhost')
+  const p = decodeURIComponent(url.pathname)
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': '*' })
+    return void res.end()
+  }
+
+  if (p.startsWith('/media/')) {
+    const token = p.split('/')[2]
+    const file = mediaTokens.get(token)
+    if (!file) return void res.writeHead(404).end('Unbekannte Datei')
+    return serveFile(req, res, file)
+  }
+
+  if (p === '/api' || p === '/api/' || p === '/api/status') return sendJson(res, 200, getStatus())
+  if (p === '/api/frame') return sendJson(res, 200, { frame: getFrame(), stage: getStage() })
+  if (p.startsWith('/api/')) {
+    const cmd = parseCommand(p.slice(5), url.searchParams)
+    if (!cmd) return sendJson(res, 404, { ok: false, error: 'Unbekannter Befehl' })
+    commandHandler(cmd)
+    return sendJson(res, 200, { ok: true, command: cmd })
+  }
+
+  // Seiten: /output und /stage → Single-Page-App mit Hash-Route
+  const page = /^\/(output|stage)\/?$/.exec(p)?.[1]
+  if (page) {
+    const qs = url.search ? url.search.slice(1) : ''
+    const hash = `#/${page}${qs ? '?' + qs : ''}`
+    if (devUrl) {
+      const ws = `ws://127.0.0.1:${currentPort}/ws`
+      res.writeHead(302, { Location: `${devUrl}${hash}${qs ? '&' : '?'}ws=${encodeURIComponent(ws)}` })
+      return void res.end()
+    }
+    res.writeHead(302, { Location: `/index.html${hash}` })
+    return void res.end()
+  }
+  if (p === '/') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+    return void res.end(indexPage())
+  }
+
+  if (rendererDir) {
+    const file = normalize(join(rendererDir, p))
+    if (file.startsWith(resolve(rendererDir))) return serveFile(req, res, file)
+  }
+  res.writeHead(404).end('Nicht gefunden')
+}
+
+function indexPage(): string {
+  const b = baseUrl()
+  return `<!doctype html><meta charset="utf-8"><title>Presenter-Pro</title>
+<style>body{font-family:-apple-system,Helvetica,sans-serif;background:#16181d;color:#e8e8ea;max-width:720px;margin:40px auto;padding:0 16px;line-height:1.5}
+code{background:#262a33;padding:2px 6px;border-radius:4px}a{color:#7aa7ff}</style>
+<h1>Presenter-Pro</h1>
+<h2>OBS-Browserquelle</h2>
+<p>Ausgabe: <a href="/output">${b}/output</a><br>Transparent (z. B. Bauchbinde): <code>${b}/output?transparent=1</code><br>Bühnenansicht mit Notizen: <a href="/stage">${b}/stage</a></p>
+<h2>Fernsteuerung (Stream Deck / Companion)</h2>
+<p>${['next', 'prev', 'nextItem', 'prevItem', 'clear', 'black', 'clearAll', 'goto/3', 'item/2', 'scene/Vollbild', 'status']
+    .map((c) => `<code>${b}/api/${c}</code>`)
+    .join('<br>')}</p>`
+}
+
+export function startServer(opts: {
+  port: number
+  allowNetwork: boolean
+  rendererDir: string
+  devUrl?: string
+  onCommand: (c: RemoteCommand) => void
+}): Promise<number> {
+  rendererDir = opts.rendererDir
+  devUrl = opts.devUrl ?? ''
+  commandHandler = opts.onCommand
+  return new Promise((resolvePort, reject) => {
+    const tryPort = (port: number, attempts: number): void => {
+      const s = createServer(handle)
+      s.once('error', (err: NodeJS.ErrnoException) => {
+        if (err.code === 'EADDRINUSE' && attempts > 0) tryPort(port + 1, attempts - 1)
+        else reject(err)
+      })
+      s.listen(port, opts.allowNetwork ? '0.0.0.0' : '127.0.0.1', () => {
+        server = s
+        currentPort = port
+        wss = new WebSocketServer({ server: s, path: '/ws' })
+        wss.on('connection', onSocket)
+        resolvePort(port)
+      })
+    }
+    tryPort(opts.port, 10)
+  })
+}
+
+export async function stopServer(): Promise<void> {
+  for (const c of wss?.clients ?? []) c.terminate()
+  wss?.close()
+  await new Promise<void>((r) => (server ? server.close(() => r()) : r()))
+  server = null
+  wss = null
+}
+
+function onSocket(ws: WebSocket): void {
+  ws.send(JSON.stringify({ type: 'frame', frame: getFrame() }))
+  ws.send(JSON.stringify({ type: 'stage', stage: getStage() }))
+  ws.send(JSON.stringify({ type: 'status', status: getStatus() }))
+  ws.on('message', (data) => {
+    try {
+      const msg = JSON.parse(String(data)) as { type: string; command?: string; value?: string | number }
+      if (msg.type === 'command' && msg.command) {
+        const cmd = parseCommand(`${msg.command}/${msg.value ?? ''}`, new URLSearchParams())
+        if (cmd) commandHandler(cmd)
+      }
+    } catch {
+      /* ungültige Nachricht ignorieren */
+    }
+  })
+}
+
+onLiveChange((kind, payload) => {
+  if (!wss) return
+  const msg = JSON.stringify({ type: kind, [kind]: payload })
+  for (const c of wss.clients) if (c.readyState === 1) c.send(msg)
+})
