@@ -5,6 +5,35 @@ import { getBase } from '../lib/media'
 import { contentPaths, localFrame, thumbLayers, useMediaVersion } from './SlideThumb'
 import type { Slide } from '@shared/types'
 import { CountdownBox } from './CountdownBox'
+import { BLOCKS, blockMatches } from '@shared/obs'
+import { useRemaining } from '../lib/countdown'
+
+/** Über OBS: zeigt, welcher Baustein gerade Inhalt liefert */
+function ObsBlocksStatus() {
+  const { liveFrame, setView } = useStore()
+  const remaining = useRemaining()
+  const active = (id: (typeof BLOCKS)[number]['id']): boolean => {
+    if (id === 'countdown') return remaining !== null && remaining > 0
+    if (!liveFrame || liveFrame.blackout || liveFrame.hideContent || liveFrame.content.kind === 'blank') return false
+    return blockMatches(id, liveFrame.itemType)
+  }
+  return (
+    <div className="scene-bar-box">
+      <div className="row gap">
+        <div className="box-title" style={{ margin: 0 }}>OBS-Bausteine</div>
+        <span className="spacer" />
+        <button className="small" onClick={() => setView('obs')}>Links …</button>
+      </div>
+      <div className="block-chips">
+        {BLOCKS.filter((b) => b.id !== 'alles').map((b) => (
+          <span key={b.id} className={`block-chip ${active(b.id) ? 'on' : ''}`}>
+            <span className={`dot ${active(b.id) ? 'on' : ''}`} /> {b.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 export function LivePanel() {
   const store = useStore()
@@ -50,14 +79,20 @@ export function LivePanel() {
         <button onClick={() => command('clearAll')} title="Alles leeren (Esc)">Leeren</button>
       </div>
 
-      <label className="inline full">
-        Szene
-        <select value={activeSceneId ?? ''} onChange={(e) => setScene(e.target.value || null)}>
-          {scenes.map((s) => (
-            <option key={s.id} value={s.id}>{s.name}</option>
-          ))}
-        </select>
-      </label>
+      {store.settings?.mode === 'obs' ? (
+        <ObsBlocksStatus />
+      ) : (
+        <div className="scene-bar-box">
+          <div className="box-title">Szene – was ist zu sehen?</div>
+          <div className="scene-bar">
+            {scenes.map((s, i) => (
+              <button key={s.id} className={activeSceneId === s.id ? 'active' : ''} onClick={() => setScene(s.id)} title={i < 9 ? `Taste ${i + 1}` : undefined}>
+                {s.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="next-box">
         <div className="box-title">Als Nächstes: {next?.label ?? '–'}</div>

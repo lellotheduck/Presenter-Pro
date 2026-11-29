@@ -147,6 +147,8 @@ export function defaultSettings(libraryPath: string): Settings {
     },
     presentation: { outputDisplayId: null, stageDisplayId: null },
     stage: { enabled: false, mode: 'window' },
+    mode: 'standalone',
+    obsTarget: 'local',
     obsBlocks: Object.fromEntries(BLOCKS.map((b) => [b.id, defaultBlockConfig(b.id)])) as Settings['obsBlocks'],
     ndiLibPath: '',
     audioOutput: '',

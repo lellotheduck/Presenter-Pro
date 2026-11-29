@@ -52,6 +52,19 @@ Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen
 
 Standard: `Ctrl+Alt+→` weiter, `Ctrl+Alt+←` zurück, `Ctrl+Alt+↓/↑` nächstes/voriges Element, `Ctrl+Alt+B` schwarz, `Ctrl+Alt+C` Text aus, `Ctrl+Alt+X` leeren. Unter *Einstellungen* änderbar.
 
+## Betriebsart: eigenständig oder über OBS
+
+Unter *Einstellungen → Betriebsart*:
+
+**🖥 Eigenständig (ohne OBS):** Presenter-Pro steuert Beamer und Bildschirme selbst. Im Live-Bereich wählst du mit den **Szenen-Knöpfen** (oder Tasten 1–9), was zu sehen ist: Vollbild, Bibelstelle, Bauchbinde, Countdown, Noten … Elemente mit eigener Szene im Ablauf (z. B. Bibelstellen) schalten automatisch um.
+
+**🎬 Über OBS steuern:** Presenter-Pro liefert jeden Baustein einzeln, und OBS entscheidet, was gesendet wird. Dazu wählst du, wo OBS läuft:
+- **OBS auf diesem Mac:** Browserquellen mit `http://127.0.0.1:5055/obs/…`
+- **OBS auf anderem Rechner:** Browserquellen mit der Netzwerk-Adresse dieses Macs. Die Freigabe im Netzwerk wird automatisch eingeschaltet.
+- **Über NDI:** Jeder Baustein wird als NDI-Quelle „Presenter-Pro – …“ gesendet und automatisch eingeschaltet.
+
+Oben erscheint dann statt „Szenen“ der Bereich **🎬 OBS-Ausgaben** mit allen Links bzw. NDI-Namen, Layout, Transparenz und einer Anleitung. Rot markiert ist, welcher Baustein gerade live ist. Auch im Live-Bereich siehst du, welche Bausteine gerade Inhalt liefern. Der Ton geht per Dante über die *Dante Virtual Soundcard* (siehe *Einstellungen → Ton*).
+
 ## Aufbau der App
 
 Oben links steht **▶ Ablauf & Live**: dein Monitor zum Präsentieren, mit Ablauf, Folien und Live-Vorschau.

@@ -259,6 +259,10 @@ export interface Settings {
   shortcutsEnabled: boolean
   shortcuts: Shortcuts
   presentation: PresentationConfig
+  /** Betriebsart: eigenständig (Presenter-Pro steuert die Anzeige) oder über OBS (liefert nur Bausteine) */
+  mode: 'standalone' | 'obs'
+  /** Bei „über OBS“: wo läuft OBS bzw. wie kommen die Bausteine dorthin */
+  obsTarget: 'local' | 'network' | 'ndi'
   /** Einzelne Ausgaben für OBS / NDI */
   obsBlocks: Record<BlockId, BlockConfig>
   /** NDI: eigener Pfad zur NDI-Bibliothek (leer = automatisch suchen) */

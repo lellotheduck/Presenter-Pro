@@ -3,7 +3,8 @@ import type { ServerInfo, Settings, Shortcuts } from '@shared/types'
 import { useStore } from '../store'
 import { StyleEditor } from './ScenesView'
 import type { BibleInfo } from '@shared/types'
-import { BLOCKS, type BlockConfig } from '@shared/obs'
+import { applyMode, TARGETS } from './ObsView'
+import { BLOCKS } from '@shared/obs'
 import type { PptxTools } from '../../../preload/api'
 
 const SHORTCUT_LABELS: Record<keyof Shortcuts, string> = {
@@ -85,6 +86,61 @@ export function SettingsView() {
 
   return (
     <div className="settings-view">
+      <section className="card mode-card">
+        <h3>Betriebsart</h3>
+        <div className="mode-options">
+          <button
+            className={`mode-option ${s.mode === 'standalone' ? 'selected' : ''}`}
+            onClick={async () => {
+              const r = await applyMode(s, 'standalone', s.obsTarget)
+              setS(r.settings)
+            }}
+          >
+            <strong>🖥 Eigenständig (ohne OBS)</strong>
+            <span>Presenter-Pro steuert Beamer und Bildschirme selbst. Mit den Szenen-Knöpfen im Live-Bereich wählst du, was zu sehen ist: Vollbild, Bibelstelle, Bauchbinde, Countdown, Noten …</span>
+          </button>
+          <button
+            className={`mode-option ${s.mode === 'obs' ? 'selected' : ''}`}
+            onClick={async () => {
+              const r = await applyMode(s, 'obs', s.obsTarget)
+              setS(r.settings)
+              if (r.ndiError) notify(`NDI: ${r.ndiError}`, 'error')
+            }}
+          >
+            <strong>🎬 Über OBS steuern</strong>
+            <span>Presenter-Pro liefert jeden Baustein einzeln (Liedtext, Bibelstelle, Noten, Folien, Countdown). In OBS entscheidest du, was gesendet wird.</span>
+          </button>
+        </div>
+        {s.mode === 'obs' && (
+          <>
+            <label>Wo läuft OBS?</label>
+            <div className="mode-targets">
+              {TARGETS.map((t) => (
+                <label key={t.id} className="inline">
+                  <input
+                    type="radio"
+                    checked={s.obsTarget === t.id}
+                    onChange={async () => {
+                      const r = await applyMode(s, 'obs', t.id)
+                      setS(r.settings)
+                      if (r.ndiError) notify(`NDI: ${r.ndiError}`, 'error')
+                    }}
+                  />
+                  <span><b>{t.label}</b> – {t.hint}</span>
+                </label>
+              ))}
+            </div>
+            <p className="hint">
+              Die Einstellungen werden automatisch angepasst (Netzwerk-Freigabe, NDI-Quellen). Oben erscheint der Bereich <b>OBS-Ausgaben</b> mit allen Links.
+              Ton per Dante: siehe „Ton (Dante)“ weiter unten.
+            </p>
+            <div>
+              <button className="primary" onClick={() => useStore.setState({ view: 'obs' })}>OBS-Ausgaben öffnen</button>
+            </div>
+          </>
+        )}
+      </section>
+
       <section className="card">
         <h3>Bibliothek (Lieder, Ereignisse, Szenen)</h3>
         <div className="row gap">
@@ -134,52 +190,14 @@ export function SettingsView() {
       </section>
 
       <section className="card">
-        <h3>OBS & NDI – einzelne Bausteine</h3>
+        <h3>OBS & NDI</h3>
         <p className="hint">
-          Jeder Baustein hat einen <b>eigenen Link</b>. So legst du in OBS für Liedtext, Bibelstelle, Noten, Folien und Countdown je eine
-          <b> Browserquelle</b> (1920 × 1080) an und verwaltest sie in eigenen OBS-Szenen. Ein Baustein zeigt nur dann etwas, wenn gerade passender Inhalt live ist.
-          Layout und Transparenz stellst du hier ein, der Link in OBS bleibt gleich.
+          Die einzelnen Bausteine (Liedtext, Bibelstelle, Noten, Folien, Countdown) mit ihren Links bzw. NDI-Quellen findest du im Bereich <b>OBS-Ausgaben</b>.
         </p>
-        <div className="block-table">
-          <div className="block-head">
-            <span>Baustein</span>
-            <span>Link für OBS</span>
-            <span>Layout (Szene)</span>
-            <span title="Hintergrund durchsichtig, Farbflächen ausgeblendet">Transparent</span>
-            <span title="Als NDI-Quelle ins Netzwerk senden">NDI</span>
-          </div>
-          {BLOCKS.map((b) => {
-            const cfg = s.obsBlocks[b.id]
-            const setCfg = (p: Partial<BlockConfig>): void => void save({ obsBlocks: { ...s.obsBlocks, [b.id]: { ...cfg, ...p } } })
-            const link = `${base}/obs/${b.id}`
-            return (
-              <div key={b.id} className="block-row">
-                <span title={b.hint}><strong>{b.label}</strong></span>
-                <span className="row gap">
-                  <code className="grow">{link}</code>
-                  <button className="small" onClick={() => copy(link)}>Kopieren</button>
-                </span>
-                {b.id === 'countdown' ? (
-                  <span className="muted">Einstellungen → Countdown</span>
-                ) : (
-                  <select value={cfg.sceneId} onChange={(e) => setCfg({ sceneId: e.target.value })}>
-                    <option value="">wie live geschaltet</option>
-                    {scenes.map((sc) => (
-                      <option key={sc.id} value={sc.id}>{sc.name}</option>
-                    ))}
-                  </select>
-                )}
-                <input type="checkbox" checked={cfg.transparent} onChange={(e) => setCfg({ transparent: e.target.checked })} />
-                <input type="checkbox" checked={cfg.ndi} onChange={(e) => setCfg({ ndi: e.target.checked })} />
-              </div>
-            )
-          })}
+        <div>
+          <button onClick={() => useStore.setState({ view: 'obs' })}>OBS-Ausgaben öffnen</button>
         </div>
         <UrlRow label="Bühnenansicht" url={`${base}/stage`} copy={copy} />
-        <p className="hint">
-          Tipp für OBS: In den Eigenschaften der Browserquelle „Audio über OBS steuern“ aktivieren, dann kommt der Ton von Videos in OBS an.
-          Für Einblendungen über dem Kamerabild „Transparent“ ankreuzen und eine Szene wie „Bauchbinde (für OBS)“ als Layout wählen.
-        </p>
 
         <h4>NDI</h4>
         <p className="hint">
