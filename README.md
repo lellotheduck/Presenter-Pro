@@ -70,6 +70,16 @@ Oben erscheint dann statt „Szenen“ der Bereich **🎬 OBS-Ausgaben** mit all
 Oben links steht **▶ Ablauf & Live**: dein Monitor zum Präsentieren, mit Ablauf, Folien und Live-Vorschau.
 Mit etwas Abstand folgen die Bereiche zum Pflegen: **♪ Lieder**, **𝄞 Noten**, **▦ Szenen**, **⏱ Countdown**. Rechts sind **⚙︎ Einstellungen** und **Präsentieren**.
 
+## Liederlisten
+
+Bereich **♫ Liederlisten** (oben neben „Ablauf & Live“):
+- **Im Vorfeld zusammenstellen:** Liste anlegen (z. B. „Lobpreis 7.12.“), mit **＋ Lied hinzufügen** Lieder auswählen (das Fenster bleibt offen, auch nach Mappe/Nummer), per Drag & Drop sortieren.
+- **Abspielen:** ◀ Folie / Folie ▶ (auch Pfeiltasten ← →, Leertaste), ⏮ Lied / Lied ⏭ (Pfeiltasten ↑ ↓). Ein Klick auf eine Folie springt dorthin, ▶ bei einem Lied startet es. Mit „Text ausblenden“ (Taste C) blendest du den Text aus.
+- Die Liederliste läuft auf einer **eigenen Ausgabe**, unabhängig vom Ablauf: OBS-Link `http://127.0.0.1:5055/obs/liederliste`, auf Wunsch auch als NDI-Quelle „Presenter-Pro – Liederliste“. So kann in OBS der Liedtext laufen, während der Beamer etwas anderes zeigt. Layout und Transparenz stellst du unter *OBS-Ausgaben → Liederliste* ein (Standard: Bauchbinde, transparent).
+- **In den Ablauf übernehmen** fügt alle Lieder der Liste als Elemente in den aktuellen Ablauf ein.
+- Stream Deck: Tasten „Liederliste: Weiter / Zurück / Nächstes Lied / Voriges Lied / Text aus“. API: `/api/liste/weiter`, `/api/liste/zurueck`, `/api/liste/naechstes-lied`, `/api/liste/voriges-lied`, `/api/liste/lied/3`, `/api/liste/aus`
+- Die Listen liegen in der Bibliothek unter `Liederlisten/` und werden mit Nextcloud synchronisiert.
+
 ## Liedermappen
 
 - Ein Lied kann in einer oder mehreren **Liedermappen** stehen, jeweils mit Nummer (im Lied-Editor unter „Liedermappen“).
@@ -158,7 +168,8 @@ Jeder Baustein hat einen **eigenen Link**. Du legst in OBS je eine **Browserquel
 | Baustein | Link |
 |---|---|
 | Gesamte Ausgabe | `http://127.0.0.1:5055/obs/alles` |
-| Liedtext | `http://127.0.0.1:5055/obs/lied` |
+| Liedtext (aus dem Ablauf) | `http://127.0.0.1:5055/obs/lied` |
+| Liederliste (eigene Ausgabe) | `http://127.0.0.1:5055/obs/liederliste` |
 | Bibelstelle | `http://127.0.0.1:5055/obs/bibel` |
 | Noten | `http://127.0.0.1:5055/obs/noten` |
 | Folien & Medien (PowerPoint, Bilder, Videos) | `http://127.0.0.1:5055/obs/folien` |

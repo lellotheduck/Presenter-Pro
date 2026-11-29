@@ -1,5 +1,5 @@
 import type {
-  BibleInfo, BibleLookup, SheetBook, SheetSongSummary, CountdownState, DisplayInfo, EventSummary, LiveFrame, PptxInfo, PresentationConfig, RemoteCommand, Scene,
+  Setlist, SetlistSummary, BibleInfo, BibleLookup, SheetBook, SheetSongSummary, CountdownState, DisplayInfo, EventSummary, LiveFrame, PptxInfo, PresentationConfig, RemoteCommand, Scene,
   RawFrame, ServerInfo, Settings, SongImportOptions, ShowEvent, Song, SongSummary, StageInfo, SyncResult
 } from '../shared/types'
 
@@ -17,6 +17,11 @@ export interface Api {
   getSettings(): Promise<Settings>
   saveSettings(patch: Partial<Settings>): Promise<{ settings: Settings; shortcutErrors: string[]; ndiError: string }>
   setWebdavPassword(pw: string): Promise<void>
+  listSetlists(): Promise<SetlistSummary[]>
+  getSetlist(id: string): Promise<Setlist | null>
+  saveSetlist(l: Setlist): Promise<Setlist>
+  deleteSetlist(id: string): Promise<void>
+  setListLive(raw: RawFrame, info: { list: string; song: string; slide: number; slides: number; songIndex: number; songs: number; hidden: boolean }): Promise<LiveFrame>
   listSongs(): Promise<SongSummary[]>
   getSong(id: string): Promise<Song | null>
   saveSong(song: Song): Promise<Song>

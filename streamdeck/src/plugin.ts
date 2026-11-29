@@ -3,7 +3,7 @@
 import WebSocket from 'ws'
 
 interface Settings { scene?: string; minutes?: string; host?: string; port?: string }
-interface Status { presenting: boolean; slide: number; slides: number; slideLabel: string; blackout: boolean; hideContent: boolean; item: string }
+interface Status { list?: { song: string; slide: number; slides: number; songIndex: number; songs: number; hidden: boolean }; presenting: boolean; slide: number; slides: number; slideLabel: string; blackout: boolean; hideContent: boolean; item: string }
 
 const arg = (name: string): string => process.argv[process.argv.indexOf(name) + 1] ?? ''
 const sdPort = arg('-port')
@@ -99,6 +99,9 @@ function render(): void {
       continue
     }
     if (cmd === 'next') setTitle(ctx, status.slides ? `${status.slide}/${status.slides}` : '')
+    else if (cmd === 'listNext') setTitle(ctx, status.list && status.list.slides ? `${status.list.slide}/${status.list.slides}` : '')
+    else if (cmd === 'listNextSong') setTitle(ctx, status.list && status.list.songs ? `Lied ${status.list.songIndex + 1}/${status.list.songs}` : '')
+    else if (cmd === 'listClear') setTitle(ctx, status.list?.hidden ? 'AUS' : '')
     else if (cmd === 'black') setTitle(ctx, status.blackout ? 'AN' : '')
     else if (cmd === 'clear') setTitle(ctx, status.hideContent ? 'AUS' : '')
     else if (cmd === 'scene') setTitle(ctx, c.settings.scene ?? '')

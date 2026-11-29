@@ -4,7 +4,7 @@
   "Name": "Presenter-Pro",
   "Author": "Presenter-Pro",
   "Description": "Steuert Presenter-Pro: Folien weiter/zurück, Schwarzbild, Szenen – auch wenn ein anderes Programm im Vordergrund ist.",
-  "Version": "0.2.0.0",
+  "Version": "0.3.0.0",
   "SDKVersion": 2,
   "CodePath": "bin/plugin.js",
   "Icon": "imgs/plugin",
@@ -174,6 +174,91 @@
           "Image": "imgs/countdown_key",
           "TitleAlignment": "middle",
           "FontSize": "16"
+        }
+      ],
+      "PropertyInspectorPath": "pi/index.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "com.presenterpro.remote.listNext",
+      "Name": "Liederliste: Weiter",
+      "Tooltip": "Nächste Folie der Liederliste",
+      "Icon": "imgs/listNext",
+      "States": [
+        {
+          "Image": "imgs/listNext_key",
+          "TitleAlignment": "bottom",
+          "FontSize": "11"
+        }
+      ],
+      "PropertyInspectorPath": "pi/index.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "com.presenterpro.remote.listPrev",
+      "Name": "Liederliste: Zurück",
+      "Tooltip": "Vorige Folie der Liederliste",
+      "Icon": "imgs/listPrev",
+      "States": [
+        {
+          "Image": "imgs/listPrev_key",
+          "TitleAlignment": "bottom",
+          "FontSize": "11"
+        }
+      ],
+      "PropertyInspectorPath": "pi/index.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "com.presenterpro.remote.listNextSong",
+      "Name": "Liederliste: Nächstes Lied",
+      "Tooltip": "Zum nächsten Lied der Liederliste",
+      "Icon": "imgs/listNextSong",
+      "States": [
+        {
+          "Image": "imgs/listNextSong_key",
+          "TitleAlignment": "bottom",
+          "FontSize": "11"
+        }
+      ],
+      "PropertyInspectorPath": "pi/index.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "com.presenterpro.remote.listPrevSong",
+      "Name": "Liederliste: Voriges Lied",
+      "Tooltip": "Zum vorigen Lied der Liederliste",
+      "Icon": "imgs/listPrevSong",
+      "States": [
+        {
+          "Image": "imgs/listPrevSong_key",
+          "TitleAlignment": "bottom",
+          "FontSize": "11"
+        }
+      ],
+      "PropertyInspectorPath": "pi/index.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "com.presenterpro.remote.listClear",
+      "Name": "Liederliste: Text aus",
+      "Tooltip": "Text der Liederliste aus-/einblenden",
+      "Icon": "imgs/listClear",
+      "States": [
+        {
+          "Image": "imgs/listClear_key",
+          "TitleAlignment": "bottom",
+          "FontSize": "11"
         }
       ],
       "PropertyInspectorPath": "pi/index.html",

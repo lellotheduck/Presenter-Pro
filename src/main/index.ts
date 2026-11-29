@@ -7,7 +7,7 @@ import { getSettings, saveSettings, setWebdavPassword } from './settings'
 import { availableConverters, closeWatchers, findLibreOffice, hasKeynote, hasPowerPoint, loadPptx, POWERPOINT_APP, saveRenderedSlides } from './pptx'
 import { execFile } from 'node:child_process'
 import { baseUrl, mediaUrl, serverInfo, startServer, stopServer } from './server'
-import { addCountdown, getCountdown, refreshCountdown, setFrame, setPresenting, setStage, startCountdown, stopCountdown, type RawFrame } from './live'
+import { addCountdown, getCountdown, refreshCountdown, setListFrame, setFrame, setPresenting, setStage, startCountdown, stopCountdown, type RawFrame } from './live'
 import { importBibles, listBibles, lookup } from './bible'
 import * as sheets from './sheets'
 import { ndiStatus, stopNdi, updateNdi } from './ndi'
@@ -166,7 +166,7 @@ let libTimer: NodeJS.Timeout | undefined
 function watchLibrary(): void {
   libWatchers.forEach((w) => w.close())
   libWatchers = []
-  for (const kind of ['songs', 'events', 'scenes', 'sheets'] as const) {
+  for (const kind of ['songs', 'events', 'scenes', 'sheets', 'setlists'] as const) {
     try {
       const w = watch(lib.libDir(kind), () => {
         clearTimeout(libTimer)
@@ -251,6 +251,19 @@ function registerIpc(): void {
     return { settings: s, shortcutErrors, ndiError }
   })
   handle('settings:setWebdavPassword', (pw: string) => setWebdavPassword(pw))
+
+  handle('setlists:list', () => lib.listSetlists())
+  handle('setlists:get', (id: string) => lib.readSetlist(id))
+  handle('setlists:save', (l) => {
+    const r = lib.saveSetlist(l as never)
+    scheduleSync()
+    return r
+  })
+  handle('setlists:delete', (id: string) => {
+    lib.deleteSetlist(id)
+    scheduleSync()
+  })
+  handle('live:setList', (raw: RawFrame, info: Parameters<typeof setListFrame>[1]) => setListFrame(raw, info, mediaUrl))
 
   handle('songs:list', () => lib.listSongs())
   handle('songs:get', (id: string) => lib.readSong(id))

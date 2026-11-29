@@ -1,16 +1,16 @@
 // Zentraler Zustand des Steuerfensters inkl. Live-Steuerung.
 import { create } from 'zustand'
 import type {
-  EventItem, EventSummary, LiveFrame, PptxInfo, RawFrame, RemoteCommand, Scene, Settings, SheetBook, SheetSongSummary, ShowEvent,
+  Setlist, SetlistSummary, EventItem, EventSummary, LiveFrame, PptxInfo, RawFrame, RemoteCommand, Scene, Settings, SheetBook, SheetSongSummary, ShowEvent,
   Slide, Song, SongSummary, StageInfo
 } from '@shared/types'
-import { itemSlides, slideText } from '@shared/slides'
+import { itemSlides, slideText, songSlides } from '@shared/slides'
 import { defaultScenes } from '@shared/defaults'
 import { loadPptxSlides } from './lib/pptxRender'
 import { ensureSheetPages } from './lib/sheetRender'
 import { songSystems } from '@shared/sheet'
 
-export type View = 'show' | 'songs' | 'sheets' | 'scenes' | 'obs' | 'countdown' | 'settings'
+export type View = 'show' | 'setlists' | 'songs' | 'sheets' | 'scenes' | 'obs' | 'countdown' | 'settings'
 
 interface LivePos { itemId: string; index: number }
 
@@ -37,6 +37,12 @@ interface State {
   liveFrame: LiveFrame | null
   presenting: { output: boolean; stage: boolean }
   toast: { text: string; kind: 'info' | 'error' } | null
+  // Liederlisten (eigener Ausgabekanal)
+  setlists: SetlistSummary[]
+  setlist: Setlist | null
+  listPos: { entry: number; slide: number } | null
+  listHidden: boolean
+  listFrame: LiveFrame | null
 
   setView(v: View): void
   notify(text: string, kind?: 'info' | 'error'): void
@@ -56,7 +62,14 @@ interface State {
   deleteScene(id: string): Promise<void>
   songSaved(s: Song): void
   sheetBookSaved(b: SheetBook): void
+  openSetlist(id: string | null): Promise<void>
+  updateSetlist(fn: (l: Setlist) => Setlist): void
+  listGo(entry: number, slide: number): void
+  listCommand(c: RemoteCommand): void
+  pushList(): void
 }
+
+let listSaveTimer: ReturnType<typeof setTimeout> | undefined
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -83,6 +96,11 @@ export const useStore = create<State>((set, get) => ({
   liveFrame: null,
   presenting: { output: false, stage: false },
   toast: null,
+  setlists: [],
+  setlist: null,
+  listPos: null,
+  listHidden: false,
+  listFrame: null,
 
   setView: (view) => set({ view }),
 
@@ -115,6 +133,8 @@ export const useStore = create<State>((set, get) => ({
       }
     })
     get().pushLive()
+    const lastList = localStorage.getItem('lastSetlist')
+    if (lastList && get().setlists.some((x) => x.id === lastList)) await get().openSetlist(lastList)
   },
 
   async refreshLibrary() {
@@ -132,7 +152,12 @@ export const useStore = create<State>((set, get) => ({
       const c = songs.get(s.id)
       if (c && c.updatedAt !== s.updatedAt) songs.delete(s.id)
     }
-    set({ songsList, eventsList, scenes: scenes.length ? scenes : defaultScenes(), songs })
+    set({ songsList, eventsList, scenes: scenes.length ? scenes : defaultScenes(), songs, setlists: await api.listSetlists() })
+    const sl = get().setlist
+    if (sl) {
+      const fresh = await api.getSetlist(sl.id)
+      if (fresh && fresh.updatedAt !== sl.updatedAt) set({ setlist: fresh })
+    }
     const ev = get().event
     if (ev) {
       const fresh = await api.getEvent(ev.id)
@@ -240,6 +265,7 @@ export const useStore = create<State>((set, get) => ({
   },
 
   command(c) {
+    if ((typeof c === 'string' && c.startsWith('list')) || (typeof c === 'object' && c.type === 'listSong')) return get().listCommand(c)
     const s = get()
     const ev = s.event
     const playable = ev?.items.filter((i) => i.type !== 'header') ?? []
@@ -378,6 +404,102 @@ export const useStore = create<State>((set, get) => ({
     await window.api!.deleteScene(id)
     set((s) => ({ scenes: s.scenes.filter((x) => x.id !== id), activeSceneId: s.activeSceneId === id ? null : s.activeSceneId }))
     get().pushLive()
+  },
+
+  async openSetlist(id) {
+    if (!id) return set({ setlist: null })
+    const l = await window.api!.getSetlist(id)
+    if (!l) return
+    localStorage.setItem('lastSetlist', id)
+    set({ setlist: l, listPos: get().setlist?.id === id ? get().listPos : null })
+    for (const e of l.entries) await get().ensureItemLoaded({ id: e.id, type: 'song', title: '', notes: '', songId: e.songId })
+    get().pushList()
+  },
+
+  updateSetlist(fn) {
+    const l = get().setlist
+    if (!l) return
+    set({ setlist: fn(l) })
+    clearTimeout(listSaveTimer)
+    listSaveTimer = setTimeout(async () => {
+      const saved = await window.api!.saveSetlist(get().setlist!)
+      set((s) => ({ setlist: s.setlist?.id === saved.id ? { ...s.setlist, updatedAt: saved.updatedAt } : s.setlist }))
+      set({ setlists: await window.api!.listSetlists() })
+    }, 400)
+    get().pushList()
+  },
+
+  listGo(entry, slide) {
+    set({ listPos: { entry, slide }, listHidden: false })
+    get().pushList()
+  },
+
+  listCommand(c) {
+    const s = get()
+    const l = s.setlist
+    if (!l || !l.entries.length) return
+    const slidesOf = (i: number): number => {
+      const song = s.songs.get(l.entries[i]?.songId)
+      return song ? songSlides(song, l.entries[i].id).length : 0
+    }
+    const pos = s.listPos
+    if (typeof c === 'object' && c.type === 'listSong') return s.listGo(Math.min(c.index, l.entries.length - 1), 0)
+    switch (c) {
+      case 'listNext':
+        if (!pos) s.listGo(0, 0)
+        else if (pos.slide < slidesOf(pos.entry) - 1) s.listGo(pos.entry, pos.slide + 1)
+        else if (pos.entry < l.entries.length - 1) s.listGo(pos.entry + 1, 0)
+        break
+      case 'listPrev':
+        if (!pos) break
+        if (pos.slide > 0) s.listGo(pos.entry, pos.slide - 1)
+        else if (pos.entry > 0) s.listGo(pos.entry - 1, Math.max(0, slidesOf(pos.entry - 1) - 1))
+        break
+      case 'listNextSong':
+        s.listGo(pos ? Math.min(pos.entry + 1, l.entries.length - 1) : 0, 0)
+        break
+      case 'listPrevSong':
+        s.listGo(pos ? Math.max(pos.entry - 1, 0) : 0, 0)
+        break
+      case 'listClear':
+        set({ listHidden: !s.listHidden })
+        s.pushList()
+        break
+    }
+  },
+
+  pushList() {
+    const s = get()
+    const api = window.api
+    if (!api || !s.settings) return
+    const l = s.setlist
+    const entry = l && s.listPos ? l.entries[s.listPos.entry] : undefined
+    const song = entry ? s.songs.get(entry.songId) : undefined
+    const slides = song && entry ? songSlides(song, entry.id) : []
+    const slide = s.listPos ? slides[Math.min(s.listPos.slide, slides.length - 1)] : undefined
+    const cfg = s.settings.obsBlocks.liederliste
+    const scene = s.scenes.find((x) => x.id === (cfg?.sceneId || 'bauchbinde')) ?? s.scenes[0]
+    const raw: RawFrame = {
+      sceneId: scene?.id ?? null,
+      itemType: 'song',
+      layers: scene?.layers ?? [],
+      content: slide && !s.listHidden ? slide.content : { kind: 'blank' },
+      contentKey: slide && !s.listHidden ? slide.id : 'blank',
+      blackout: false,
+      hideContent: false,
+      hideMedia: false,
+      transitionMs: s.settings.transitionMs
+    }
+    const info = {
+      list: l?.name ?? '',
+      song: song?.title ?? '',
+      slide: s.listPos ? s.listPos.slide + 1 : 0,
+      slides: slides.length,
+      songIndex: s.listPos?.entry ?? -1,
+      songs: l?.entries.length ?? 0,
+      hidden: s.listHidden
+    }
+    void api.setListLive(raw, info).then((f) => set({ listFrame: f }))
   },
 
   sheetBookSaved(book) {

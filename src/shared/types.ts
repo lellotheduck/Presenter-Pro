@@ -218,6 +218,8 @@ export interface StageInfo {
 export type RemoteCommand =
   | 'next' | 'prev' | 'nextItem' | 'prevItem' | 'first'
   | 'clear' | 'black' | 'clearAll' | 'hideMedia'
+  | 'listNext' | 'listPrev' | 'listNextSong' | 'listPrevSong' | 'listClear'
+  | { type: 'listSong'; index: number }
   | { type: 'goto'; index: number }
   | { type: 'scene'; name: string }
   | { type: 'item'; index: number }
@@ -324,3 +326,13 @@ export interface BibleLookup {
   reference: string
   verses: BibleVerse[]
 }
+
+/** Liederliste: im Vorfeld zusammengestellte Lieder, läuft unabhängig vom Ablauf auf eigener Ausgabe */
+export interface Setlist {
+  id: string
+  name: string
+  date: string
+  entries: { id: string; songId: string }[]
+  updatedAt: string
+}
+export type SetlistSummary = Pick<Setlist, 'id' | 'name' | 'date' | 'updatedAt'> & { count: number }

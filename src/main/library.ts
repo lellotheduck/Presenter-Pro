@@ -5,12 +5,12 @@
 //   <Bibliothek>/Noten/*.pdf + *.json
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
-import type { EventSummary, Scene, ShowEvent, Song, SongImportOptions, SongSummary } from '@shared/types'
+import type { EventSummary, Scene, Setlist, SetlistSummary, ShowEvent, Song, SongImportOptions, SongSummary } from '@shared/types'
 import { openLyricsToSong, sngToSong, songToOpenLyrics, txtToSongs } from '@shared/songs'
 import { defaultScenes } from '@shared/defaults'
 import { getSettings, saveSettings } from './settings'
 
-export const DIRS = { songs: 'Lieder', events: 'Ereignisse', scenes: 'Szenen', sheets: 'Noten' } as const
+export const DIRS = { songs: 'Lieder', events: 'Ereignisse', scenes: 'Szenen', sheets: 'Noten', setlists: 'Liederlisten' } as const
 
 export function libDir(kind: keyof typeof DIRS): string {
   const dir = join(getSettings().libraryPath, DIRS[kind])
@@ -223,17 +223,17 @@ export function renameSongbook(oldName: string, newName: string): number {
 
 // ------------------------------------------------------------------ JSON (Ereignisse, Szenen)
 
-function readJson<T>(kind: 'events' | 'scenes', id: string): T | null {
+function readJson<T>(kind: 'events' | 'scenes' | 'setlists', id: string): T | null {
   try {
     return JSON.parse(readFileSync(join(libDir(kind), safeId(id) + '.json'), 'utf8')) as T
   } catch {
     return null
   }
 }
-function writeJson(kind: 'events' | 'scenes', id: string, data: unknown): void {
+function writeJson(kind: 'events' | 'scenes' | 'setlists', id: string, data: unknown): void {
   writeFileSync(join(libDir(kind), safeId(id) + '.json'), JSON.stringify(data, null, 2))
 }
-function listJson<T>(kind: 'events' | 'scenes'): T[] {
+function listJson<T>(kind: 'events' | 'scenes' | 'setlists'): T[] {
   return readdirSync(libDir(kind))
     .filter((f) => f.endsWith('.json') && !f.startsWith('.'))
     .map((f) => readJson<T>(kind, f.slice(0, -5)))
@@ -272,3 +272,18 @@ export function saveScene(scene: Scene): Scene {
   return saved
 }
 export const deleteScene = (id: string): void => rmSync(join(libDir('scenes'), safeId(id) + '.json'), { force: true })
+
+// ------------------------------------------------------------------ Liederlisten
+
+export function listSetlists(): SetlistSummary[] {
+  return listJson<Setlist>('setlists')
+    .map((l) => ({ id: l.id, name: l.name, date: l.date, updatedAt: l.updatedAt, count: l.entries.length }))
+    .sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name, 'de'))
+}
+export const readSetlist = (id: string): Setlist | null => readJson<Setlist>('setlists', id)
+export function saveSetlist(l: Setlist): Setlist {
+  const saved = { ...l, updatedAt: new Date().toISOString() }
+  writeJson('setlists', l.id, saved)
+  return saved
+}
+export const deleteSetlist = (id: string): void => rmSync(join(libDir('setlists'), safeId(id) + '.json'), { force: true })

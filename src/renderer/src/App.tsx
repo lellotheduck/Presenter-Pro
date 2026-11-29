@@ -8,6 +8,7 @@ import { SettingsView } from './views/SettingsView'
 import { PresentDialog } from './components/PresentDialog'
 import { CountdownView } from './views/CountdownView'
 import { ObsView } from './views/ObsView'
+import { SetlistView } from './views/SetlistView'
 import { formatRemaining, setCountdownState, useRemaining } from './lib/countdown'
 
 /** Bereiche zum Pflegen – stehen mit etwas Abstand hinter „Ablauf & Live“ */
@@ -36,7 +37,19 @@ export function App() {
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target as HTMLElement
       if (t.closest('input, textarea, select, [contenteditable="true"]') || e.metaKey || e.ctrlKey || e.altKey) return
-      if (useStore.getState().view !== 'show') return
+      const v = useStore.getState().view
+      if (v === 'setlists') {
+        const lm: Record<string, Parameters<typeof command>[0]> = {
+          ArrowRight: 'listNext', ' ': 'listNext', PageDown: 'listNext', ArrowLeft: 'listPrev', PageUp: 'listPrev',
+          ArrowDown: 'listNextSong', ArrowUp: 'listPrevSong', c: 'listClear', Escape: 'listClear'
+        }
+        if (lm[e.key]) {
+          e.preventDefault()
+          command(lm[e.key])
+        }
+        return
+      }
+      if (v !== 'show') return
       const map: Record<string, Parameters<typeof command>[0]> = {
         ArrowRight: 'next', ArrowDown: 'next', PageDown: 'next', ' ': 'next',
         ArrowLeft: 'prev', ArrowUp: 'prev', PageUp: 'prev',
@@ -73,6 +86,9 @@ export function App() {
             <span className="tab-icon">▶︎</span> Ablauf & Live
           </button>
           {settings.mode === 'obs' && <span className="mode-pill" title="Betriebsart: über OBS (Einstellungen)">OBS</span>}
+          <button className={`tab-live ${view === 'setlists' ? 'active' : ''}`} onClick={() => setView('setlists')} title="Liederlisten zusammenstellen und abspielen (eigene Ausgabe)">
+            <span className="tab-icon">♫</span> Liederlisten
+          </button>
           <span className="tab-sep" />
           {EDIT_TABS.map((t) =>
             t.id === 'scenes' && settings.mode === 'obs' ? { id: 'obs' as View, label: 'OBS-Ausgaben', icon: '🎬' } : t
@@ -101,6 +117,7 @@ export function App() {
         {view === 'scenes' && <ScenesView />}
         {view === 'countdown' && <CountdownView />}
         {view === 'obs' && <ObsView />}
+        {view === 'setlists' && <SetlistView />}
         {view === 'settings' && <SettingsView />}
       </main>
       {presentOpen && <PresentDialog onClose={() => setPresentOpen(false)} />}
