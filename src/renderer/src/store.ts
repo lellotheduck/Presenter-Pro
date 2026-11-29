@@ -343,6 +343,7 @@ export const useStore = create<State>((set, get) => ({
 
     const raw: RawFrame = {
       sceneId: scene?.id ?? null,
+      itemType: slide ? item?.type : undefined,
       layers: scene?.layers ?? [],
       content: slide?.content ?? { kind: 'blank' },
       // Noten: gleicher Schlüssel für das ganze Lied → rollt weiter statt überzublenden

@@ -339,3 +339,10 @@ label.num input, label.num select { width: 100%; }
 .sheet-song .slide-thumb { width: 100%; cursor: pointer; }
 .thumb-label[data-group^='Noten'] { border-top-color: #e0457b; }
 .type-sheet .item-icon { color: #e0457b; }
+
+.block-table { display: flex; flex-direction: column; gap: 4px; }
+.block-head, .block-row { display: grid; grid-template-columns: 140px 1fr 190px 80px 50px; gap: 10px; align-items: center; }
+.block-head { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.block-row { background: var(--panel-2); border-radius: 6px; padding: 6px 8px; }
+.block-row input[type='checkbox'] { justify-self: center; }
+.settings-view { max-width: 1100px; }

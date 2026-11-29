@@ -3,6 +3,7 @@ import type { ServerInfo, Settings, Shortcuts } from '@shared/types'
 import { useStore } from '../store'
 import { StyleEditor } from './ScenesView'
 import type { BibleInfo } from '@shared/types'
+import { BLOCKS, type BlockConfig } from '@shared/obs'
 import type { PptxTools } from '../../../preload/api'
 
 const SHORTCUT_LABELS: Record<keyof Shortcuts, string> = {
@@ -23,11 +24,18 @@ export function SettingsView() {
   const [tools, setTools] = useState<PptxTools | null>(null)
   const [busy, setBusy] = useState(false)
   const [bibles, setBibles] = useState<BibleInfo[]>([])
+  const [ndi, setNdi] = useState<{ available: boolean; path: string; error: string; senders: string[] } | null>(null)
+  const [audioOutputs, setAudioOutputs] = useState<string[]>([])
 
   useEffect(() => {
     void window.api!.serverInfo().then(setServer)
     void window.api!.pptxTools().then(setTools)
     void window.api!.listBibles().then(setBibles)
+    void window.api!.ndiStatus().then(setNdi)
+    void navigator.mediaDevices
+      ?.enumerateDevices()
+      .then((d) => setAudioOutputs([...new Set(d.filter((x) => x.kind === 'audiooutput' && x.label).map((x) => x.label.replace(/^Standard - |^Default - /, '')))]))
+      .catch(() => {})
   }, [])
 
   const saveCountdown = (patch: Partial<Settings['countdown']>): void => {
@@ -40,6 +48,8 @@ export function SettingsView() {
     const r = await window.api!.saveSettings(patch)
     setS(r.settings)
     useStore.setState({ settings: r.settings })
+    if (r.ndiError) notify(`NDI: ${r.ndiError}`, 'error')
+    void window.api!.ndiStatus().then(setNdi)
     if (r.shortcutErrors.length) notify(`Tastenkürzel nicht verfügbar (evtl. von anderem Programm belegt): ${r.shortcutErrors.join(', ')}`, 'error')
     void window.api!.serverInfo().then(setServer)
     useStore.getState().pushLive()
@@ -124,14 +134,93 @@ export function SettingsView() {
       </section>
 
       <section className="card">
-        <h3>OBS</h3>
-        <p className="hint">In OBS eine <b>Browser</b>-Quelle hinzufügen, Breite 1920, Höhe 1080 und diese Adresse eintragen:</p>
-        <UrlRow label="Ausgabe" url={`${base}/output`} copy={copy} />
-        <UrlRow label="Transparent (Bauchbinde)" url={`${base}/output?transparent=1`} copy={copy} />
+        <h3>OBS & NDI – einzelne Bausteine</h3>
+        <p className="hint">
+          Jeder Baustein hat einen <b>eigenen Link</b>. So legst du in OBS für Liedtext, Bibelstelle, Noten, Folien und Countdown je eine
+          <b> Browserquelle</b> (1920 × 1080) an und verwaltest sie in eigenen OBS-Szenen. Ein Baustein zeigt nur dann etwas, wenn gerade passender Inhalt live ist.
+          Layout und Transparenz stellst du hier ein, der Link in OBS bleibt gleich.
+        </p>
+        <div className="block-table">
+          <div className="block-head">
+            <span>Baustein</span>
+            <span>Link für OBS</span>
+            <span>Layout (Szene)</span>
+            <span title="Hintergrund durchsichtig, Farbflächen ausgeblendet">Transparent</span>
+            <span title="Als NDI-Quelle ins Netzwerk senden">NDI</span>
+          </div>
+          {BLOCKS.map((b) => {
+            const cfg = s.obsBlocks[b.id]
+            const setCfg = (p: Partial<BlockConfig>): void => void save({ obsBlocks: { ...s.obsBlocks, [b.id]: { ...cfg, ...p } } })
+            const link = `${base}/obs/${b.id}`
+            return (
+              <div key={b.id} className="block-row">
+                <span title={b.hint}><strong>{b.label}</strong></span>
+                <span className="row gap">
+                  <code className="grow">{link}</code>
+                  <button className="small" onClick={() => copy(link)}>Kopieren</button>
+                </span>
+                {b.id === 'countdown' ? (
+                  <span className="muted">Einstellungen → Countdown</span>
+                ) : (
+                  <select value={cfg.sceneId} onChange={(e) => setCfg({ sceneId: e.target.value })}>
+                    <option value="">wie live geschaltet</option>
+                    {scenes.map((sc) => (
+                      <option key={sc.id} value={sc.id}>{sc.name}</option>
+                    ))}
+                  </select>
+                )}
+                <input type="checkbox" checked={cfg.transparent} onChange={(e) => setCfg({ transparent: e.target.checked })} />
+                <input type="checkbox" checked={cfg.ndi} onChange={(e) => setCfg({ ndi: e.target.checked })} />
+              </div>
+            )
+          })}
+        </div>
         <UrlRow label="Bühnenansicht" url={`${base}/stage`} copy={copy} />
-        <UrlRow label="Countdown (eigene Quelle)" url={`${base}/countdown`} copy={copy} />
-        <UrlRow label="Countdown transparent" url={`${base}/countdown?transparent=1`} copy={copy} />
-        <p className="hint">Tipp: Für eine Bauchbinde in OBS die Szene „Bauchbinde (für OBS)“ live schalten und die transparente Adresse verwenden. Ton von Videos: in den Eigenschaften der Browserquelle „Audio über OBS steuern“ aktivieren.</p>
+        <p className="hint">
+          Tipp für OBS: In den Eigenschaften der Browserquelle „Audio über OBS steuern“ aktivieren, dann kommt der Ton von Videos in OBS an.
+          Für Einblendungen über dem Kamerabild „Transparent“ ankreuzen und eine Szene wie „Bauchbinde (für OBS)“ als Layout wählen.
+        </p>
+
+        <h4>NDI</h4>
+        <p className="hint">
+          Mit NDI kommen die Bausteine ohne Browserquelle als eigene Videoquellen ins Netzwerk, z. B. „Presenter-Pro – Liedtext“. Sie erscheinen in OBS
+          (mit dem Plugin <b>DistroAV</b>), vMix, Resolume, NDI Studio Monitor und auf anderen Rechnern. Benötigt die kostenlosen <b>NDI Tools</b> (ndi.video).
+        </p>
+        <p>
+          {ndi?.available ? (
+            <span className="ok">✓ NDI-Laufzeit gefunden{ndi.senders.length ? ` · sendet: ${ndi.senders.map((x) => BLOCKS.find((b) => b.id === x)?.label).join(', ')}` : ''}</span>
+          ) : (
+            <span className="muted">– {ndi?.error || 'NDI-Laufzeit wird beim Einschalten eines Bausteins gesucht.'}</span>
+          )}
+        </p>
+        <label>Eigener Pfad zur NDI-Bibliothek (optional, z. B. /usr/local/lib/libndi.dylib)</label>
+        <div className="row gap">
+          <input className="grow" value={s.ndiLibPath} onChange={(e) => setS({ ...s, ndiLibPath: e.target.value })} />
+          <button onClick={() => void save({ ndiLibPath: s.ndiLibPath })}>Übernehmen</button>
+        </div>
+
+        <h4>Ton (Dante)</h4>
+        <p className="hint">
+          Dante überträgt <b>Ton</b>, nicht Bild. Mit der <b>Dante Virtual Soundcard</b> (oder Dante Via) erscheint Dante auf dem Mac als Audiogerät.
+          Hier wählst du, auf welches Gerät der Ton von Videos aus den Ausgabefenstern geht. Leer bedeutet: Standard-Ausgabe des Mac.
+        </p>
+        <div className="row gap">
+          <input
+            className="grow"
+            list="audio-outputs"
+            value={s.audioOutput}
+            placeholder="z. B. Dante Virtual Soundcard"
+            onChange={(e) => setS({ ...s, audioOutput: e.target.value })}
+            onBlur={() => void save({ audioOutput: s.audioOutput })}
+          />
+          <datalist id="audio-outputs">
+            {audioOutputs.map((d) => (
+              <option key={d} value={d} />
+            ))}
+            <option value="Dante Virtual Soundcard" />
+            <option value="Dante Via" />
+          </datalist>
+        </div>
       </section>
 
       <section className="card">

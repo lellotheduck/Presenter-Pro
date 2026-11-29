@@ -15,7 +15,7 @@ export interface PptxTools { libreOffice: string | null; keynote: boolean; power
 export interface Api {
   platform: string
   getSettings(): Promise<Settings>
-  saveSettings(patch: Partial<Settings>): Promise<{ settings: Settings; shortcutErrors: string[] }>
+  saveSettings(patch: Partial<Settings>): Promise<{ settings: Settings; shortcutErrors: string[]; ndiError: string }>
   setWebdavPassword(pw: string): Promise<void>
   listSongs(): Promise<SongSummary[]>
   getSong(id: string): Promise<Song | null>
@@ -60,6 +60,7 @@ export interface Api {
   importSheetPdf(path: string): Promise<{ id: string; pdfPath: string }>
   sheetPageStatus(id: string, pages: number[]): Promise<{ pdfPath: string; have: Record<number, string>; missing: number[] }>
   saveSheetPages(id: string, entries: { page: number; png: Uint8Array }[]): Promise<Record<number, string>>
+  ndiStatus(): Promise<{ available: boolean; path: string; error: string; senders: string[] }>
   listBibles(): Promise<BibleInfo[]>
   lookupBible(id: string, ref: string): Promise<BibleLookup>
   importBibles(paths: string[]): Promise<{ imported: BibleInfo[]; errors: string[] }>

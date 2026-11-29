@@ -1,10 +1,11 @@
 // Zentraler Live-Zustand: was gerade auf den Ausgaben zu sehen ist.
-import type { CountdownState, LiveFrame, RawFrame, StageInfo } from '@shared/types'
+import type { CountdownState, LiveFrame, RawFrame, ResolvedLayer, StageInfo } from '@shared/types'
+import type { BlockConfig, BlockId } from '@shared/obs'
 import { getSettings } from './settings'
 export type { RawFrame }
 
 
-type Kind = 'frame' | 'stage' | 'status' | 'countdown'
+type Kind = 'frame' | 'stage' | 'status' | 'countdown' | 'scenes' | 'obs'
 const listeners: ((kind: Kind, payload: unknown) => void)[] = []
 
 let frame: LiveFrame = {
@@ -131,3 +132,21 @@ export function stopCountdown(): void {
 export function refreshCountdown(): void {
   emit('countdown', getCountdown())
 }
+
+// ------------------------------------------------------------------ Szenen & Baustein-Einstellungen für OBS/NDI-Ausgaben
+
+export interface ObsInfo { blocks: Record<BlockId, BlockConfig>; audioOutput: string }
+let scenes: Record<string, ResolvedLayer[]> = {}
+let obs: ObsInfo | null = null
+
+export function setScenes(s: Record<string, ResolvedLayer[]>): void {
+  scenes = s
+  emit('scenes', scenes)
+}
+export const getScenes = (): Record<string, ResolvedLayer[]> => scenes
+
+export function setObs(o: ObsInfo): void {
+  obs = o
+  emit('obs', obs)
+}
+export const getObs = (): ObsInfo | null => obs

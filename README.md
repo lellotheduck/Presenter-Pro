@@ -5,6 +5,8 @@ Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen
 - **Ereignisse / Abläufe:** Lieder, PowerPoints, Bilder, Videos, Textfolien, Szenen und Abschnitte per Drag & Drop anordnen
 - **Liederverwaltung:** Strophen, Refrain, Bridge und Reihenfolge. Gespeichert als **OpenLyrics** (.xml), kompatibel mit OpenLP, FreeShow u. a. Import aus TXT (eigene Vorlage, auch mehrere Lieder pro Datei), OpenLyrics und SongBeamer (.sng).
 - **Bibelstellen:** z. B. `Joh 3,16-18` eintippen; die Verse werden eingefügt (Lutherbibel 1912 ist dabei, weitere Übersetzungen als Zefania-XML importierbar). Vorlage „Bibelstelle“ mit zwei Feldern: Verstext und Bibelstelle.
+- **Noten:** Noten-PDF als Lied oder ganzes Notenbuch importieren. Die Notenzeilen werden automatisch erkannt; es werden so viele Zeilen gezeigt, wie lesbar passen, und bei „Weiter“ rollen die Noten um eine Zeile weiter.
+- **Einzelne Ausgaben für OBS/NDI:** Liedtext, Bibelstelle, Noten, Folien und Countdown je als eigener Link bzw. eigene NDI-Quelle
 - **Countdown:** mit eigenem OBS-Link, läuft unabhängig von der normalen Ausgabe
 - **Nextcloud:** Bibliothek im Nextcloud-Sync-Ordner ablegen oder direkt per WebDAV verbinden
 - **PowerPoint (.pptx):** Die Folien werden mit Microsoft PowerPoint erzeugt. Die Datei bleibt mit dem Original **verknüpft**. Bei Änderungen werden die Folien automatisch neu erzeugt. Sprecher-Notizen werden übernommen.
@@ -75,6 +77,28 @@ Zweite Folie, Zeile 1
 - **Mehrere Lieder in einer Datei:** Jede weitere Zeile `Titel:` beginnt ein neues Lied.
 - Mit **Als TXT exportieren** speicherst du ein Lied wieder in diesem Format.
 
+## Noten
+
+Tab **Noten**:
+- **PDF als Lied …**: Jede PDF wird ein Lied, auch mehrere auf einmal.
+- **Notenbuch …**: eine ganze PDF mit vielen Liedern. Hat die PDF Lesezeichen, werden daraus die Liedanfänge. Sonst klickst du auf eine Notenzeile und wählst **„Hier beginnt ein Lied“**.
+
+Die Notenzeilen (Notenlinien samt Akkorden darüber und Liedtext darunter) werden automatisch erkannt und als Kästen angezeigt. Falls nötig:
+- Ränder ziehen
+- Kasten verschieben
+- teilen, verbinden, löschen
+- „＋ Zeile“
+- „Neu erkennen“ (mit Regler „Empfindlichkeit“ für blasse Scans)
+
+Im Ablauf fügst du die Noten mit **𝄞 Noten** hinzu. Auf dem Beamer stehen so viele Zeilen, wie gut lesbar passen; komplexe Zeilen sind größer, also passen weniger. Bei **Weiter** verschwindet oben eine Zeile und unten kommt die nächste. Unter „Notenzeilen“ kannst du die Zahl auch begrenzen.
+Die PDFs liegen in der Bibliothek unter `Noten/` und werden mit Nextcloud synchronisiert.
+
+## Bühnenansicht
+
+Unter *Einstellungen → Bühnenansicht* einschalten und wählen:
+- **Als Fenster auf einem erweiterten Monitor:** Den Monitor wählst du beim Präsentieren aus.
+- **Als Webadresse:** `http://<Mac-Adresse>:5055/stage` auf Tablet, Smart-TV oder einem anderen Rechner öffnen. Dafür muss „Im Netzwerk freigeben“ aktiv sein.
+
 ## Bibelstellen
 
 Im Ablauf auf **✝ Bibel** klicken und die Stelle eintippen. Beispiele: `Joh 3,16`, `Joh 3,16-18`, `Ps 23`, `1. Kor 13,4-7`, `Röm 8,28.31`, `Joh 3,16f`, `Joh 3,36-4,2`.
@@ -90,18 +114,27 @@ Im Live-Bereich rechts startest du den Countdown für X Minuten oder bis zu eine
 So läuft der Countdown in OBS, während du über die normale Ausgabe schon Folien vorbereitest oder zeigst. Mit „Auf Beamer zeigen“ (Szene „Countdown (Beamer)“) erscheint er zusätzlich auf der Leinwand.
 Texte und Schrift stellst du unter *Einstellungen → Countdown* ein. Stream Deck: Taste „Countdown“ (startet bzw. stoppt und zeigt die Restzeit), API: `countdown/start/5`, `countdown/until/10:00`, `countdown/stop`.
 
-## OBS
+## OBS, NDI und Dante – einzelne Bausteine
 
-Browserquelle hinzufügen (1920 × 1080):
+Jeder Baustein hat einen **eigenen Link**. Du legst in OBS je eine **Browserquelle** (1920 × 1080) an und verwaltest sie in eigenen OBS-Szenen:
 
-| Zweck | Adresse |
+| Baustein | Link |
 |---|---|
-| Ausgabe | `http://127.0.0.1:5055/output` |
-| Transparent (Bauchbinde) | `http://127.0.0.1:5055/output?transparent=1` |
+| Gesamte Ausgabe | `http://127.0.0.1:5055/obs/alles` |
+| Liedtext | `http://127.0.0.1:5055/obs/lied` |
+| Bibelstelle | `http://127.0.0.1:5055/obs/bibel` |
+| Noten | `http://127.0.0.1:5055/obs/noten` |
+| Folien & Medien (PowerPoint, Bilder, Videos) | `http://127.0.0.1:5055/obs/folien` |
+| Textfolien | `http://127.0.0.1:5055/obs/text` |
+| Countdown | `http://127.0.0.1:5055/obs/countdown` |
 | Bühnenansicht | `http://127.0.0.1:5055/stage` |
-| Countdown (eigene Quelle) | `http://127.0.0.1:5055/countdown` |
 
-Für Liedtext als Bauchbinde über dem Kamerabild die Szene **„Bauchbinde (für OBS)“** live schalten und die transparente Adresse verwenden.
+- Ein Baustein zeigt nur etwas, wenn gerade **passender Inhalt live** ist. Läuft z. B. eine Bibelstelle, bleibt der Liedtext-Link leer.
+- Unter *Einstellungen → OBS & NDI* wählst du pro Baustein das **Layout** (Szene) und ob er **transparent** ist. Der Link in OBS bleibt dabei gleich.
+- **NDI:** Pro Baustein einschaltbar. Er erscheint dann als NDI-Quelle „Presenter-Pro – Liedtext“ usw. im Netzwerk, z. B. in OBS mit dem Plugin *DistroAV*, in vMix oder im NDI Studio Monitor. Dafür müssen die kostenlosen **NDI Tools** installiert sein (ndi.video).
+- **Dante** überträgt Ton, kein Bild. Mit der *Dante Virtual Soundcard* oder *Dante Via* erscheint Dante auf dem Mac als Audiogerät. Unter *Einstellungen → Ton (Dante)* legst du fest, dass der Ton von Videos aus den Ausgabefenstern dorthin geht.
+
+Die alten Adressen (`/output`, `/output?transparent=1`, `/countdown`) funktionieren weiterhin.
 
 ## Stream Deck
 

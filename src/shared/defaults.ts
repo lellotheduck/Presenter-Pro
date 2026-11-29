@@ -1,3 +1,4 @@
+import { BLOCKS, defaultBlockConfig } from './obs.ts'
 import type { CountdownConfig, Scene, SceneLayer, Settings, TextStyle } from './types.ts'
 
 export const DEFAULT_TEXT_STYLE: TextStyle = {
@@ -146,6 +147,9 @@ export function defaultSettings(libraryPath: string): Settings {
     },
     presentation: { outputDisplayId: null, stageDisplayId: null },
     stage: { enabled: false, mode: 'window' },
+    obsBlocks: Object.fromEntries(BLOCKS.map((b) => [b.id, defaultBlockConfig(b.id)])) as Settings['obsBlocks'],
+    ndiLibPath: '',
+    audioOutput: '',
     transitionMs: 300,
     defaultSceneId: 'vollbild',
     seededScenes: [],

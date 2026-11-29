@@ -26,6 +26,9 @@ export function getSettings(): Settings {
       presentation: { ...defaults.presentation, ...raw.presentation },
       // Wer die Bühnenansicht schon genutzt hat, behält sie eingeschaltet
       stage: { ...defaults.stage, enabled: raw.stage?.enabled ?? raw.presentation?.stageDisplayId != null, ...raw.stage },
+      obsBlocks: Object.fromEntries(
+        Object.entries(defaults.obsBlocks).map(([k, v]) => [k, { ...v, ...raw.obsBlocks?.[k as keyof typeof defaults.obsBlocks] }])
+      ) as Settings['obsBlocks'],
       countdown: { ...defaults.countdown, ...raw.countdown, style: { ...defaults.countdown.style, ...raw.countdown?.style } },
       // Alte Installationen: vorhandene Standard-Szenen als bereits angelegt betrachten
       seededScenes: raw.seededScenes ?? ['vollbild', 'bauchbinde']

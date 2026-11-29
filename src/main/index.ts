@@ -10,6 +10,8 @@ import { baseUrl, mediaUrl, serverInfo, startServer, stopServer } from './server
 import { getCountdown, refreshCountdown, setFrame, setPresenting, setStage, startCountdown, stopCountdown, type RawFrame } from './live'
 import { importBibles, listBibles, lookup } from './bible'
 import * as sheets from './sheets'
+import { ndiStatus, stopNdi, updateNdi } from './ndi'
+import { setObs, setScenes } from './live'
 import { syncNow, testConnection } from './webdav'
 
 const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL
@@ -167,7 +169,10 @@ function watchLibrary(): void {
     try {
       const w = watch(lib.libDir(kind), () => {
         clearTimeout(libTimer)
-        libTimer = setTimeout(() => mainWindow?.webContents.send('library:changed'), 800)
+        libTimer = setTimeout(() => {
+          mainWindow?.webContents.send('library:changed')
+          broadcastScenes()
+        }, 800)
       })
       w.on('error', () => {})
       libWatchers.push(w)
@@ -191,6 +196,27 @@ function scheduleSync(): void {
   syncTimer = setTimeout(() => void syncAndNotify(), 2000)
 }
 
+// ------------------------------------------------------------------ OBS-/NDI-Bausteine
+
+/** Szenen mit aufgelösten Medien-URLs an die Ausgabeseiten schicken (für Bausteine mit eigener Szene) */
+function broadcastScenes(): void {
+  try {
+    setScenes(Object.fromEntries(lib.listScenes().map((sc) => [sc.id, sc.layers.map(({ path, ...l }) => ({ ...l, src: path ? mediaUrl(path) : undefined }))])))
+  } catch {
+    /* Bibliothek nicht lesbar */
+  }
+}
+
+function broadcastObs(): void {
+  const s = getSettings()
+  setObs({ blocks: s.obsBlocks, audioOutput: s.audioOutput })
+}
+
+function applyNdi(): string {
+  const s = getSettings()
+  return updateNdi(s.obsBlocks, s.ndiLibPath, baseUrl())
+}
+
 // ------------------------------------------------------------------ IPC
 
 function registerIpc(): void {
@@ -210,11 +236,18 @@ function registerIpc(): void {
     let shortcutErrors: string[] = []
     if (patch.shortcuts || patch.shortcutsEnabled !== undefined) shortcutErrors = registerShortcuts()
     if (patch.countdown) refreshCountdown()
+    let ndiError = ''
+    if (patch.obsBlocks || patch.audioOutput !== undefined || patch.ndiLibPath !== undefined) {
+      broadcastObs()
+      ndiError = applyNdi()
+    }
     if ((patch.serverPort && patch.serverPort !== before.serverPort) || (patch.allowNetwork !== undefined && patch.allowNetwork !== before.allowNetwork)) {
       await stopServer()
       await launchServer()
+      stopNdi()
+      ndiError = applyNdi()
     }
-    return { settings: s, shortcutErrors }
+    return { settings: s, shortcutErrors, ndiError }
   })
   handle('settings:setWebdavPassword', (pw: string) => setWebdavPassword(pw))
 
@@ -251,11 +284,13 @@ function registerIpc(): void {
   handle('scenes:save', (scene) => {
     const r = lib.saveScene(scene as never)
     scheduleSync()
+    broadcastScenes()
     return r
   })
   handle('scenes:delete', (id: string) => {
     lib.deleteScene(id)
     scheduleSync()
+    broadcastScenes()
   })
 
   handle('dialog:openFiles', async (opts: { title: string; extensions: string[]; multi: boolean }) => {
@@ -341,6 +376,8 @@ function registerIpc(): void {
   handle('sheets:pageStatus', (id: string, pages: number[]) => sheets.pageStatus(id, pages))
   handle('sheets:savePages', (id: string, entries: { page: number; png: Uint8Array }[]) => sheets.savePages(id, entries))
 
+  handle('ndi:status', () => ndiStatus(getSettings().ndiLibPath))
+
   handle('bible:list', () => listBibles())
   handle('bible:lookup', (id: string, ref: string) => lookup(id, ref))
   handle('bible:import', (paths: string[]) => importBibles(paths))
@@ -404,6 +441,10 @@ if (!app.requestSingleInstanceLock()) {
     buildMenu()
     registerIpc()
     await launchServer()
+    broadcastScenes()
+    broadcastObs()
+    const ndiErr = applyNdi()
+    if (ndiErr) console.warn('NDI:', ndiErr)
     createMainWindow()
     registerShortcuts()
     watchLibrary()

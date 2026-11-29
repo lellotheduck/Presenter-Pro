@@ -10,7 +10,8 @@ import { networkInterfaces } from 'node:os'
 import { extname, join, normalize, resolve } from 'node:path'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { RemoteCommand, ServerInfo } from '@shared/types'
-import { getCountdown, getStatus, onLiveChange, getFrame, getStage } from './live'
+import { getCountdown, getObs, getScenes, getStatus, onLiveChange, getFrame, getStage } from './live'
+import { BLOCKS } from '@shared/obs'
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -150,6 +151,14 @@ function handle(req: IncomingMessage, res: ServerResponse): void {
   }
 
   // Seiten: /output und /stage → Single-Page-App mit Hash-Route
+  // Einzelne Bausteine: /obs/lied, /obs/bibel, /obs/noten, /obs/folien, /obs/text, /obs/countdown, /obs/alles
+  const block = /^\/obs\/([a-z]+)\/?$/.exec(p)?.[1]
+  if (block && BLOCKS.some((b) => b.id === block)) {
+    url.searchParams.set('block', block)
+    url.pathname = block === 'countdown' ? '/countdown' : '/output'
+    req.url = url.pathname + url.search
+    return handle(req, res)
+  }
   const page = /^\/(output|stage|countdown)\/?$/.exec(p)?.[1]
   if (page) {
     const qs = url.search ? url.search.slice(1) : ''
@@ -181,6 +190,7 @@ function indexPage(): string {
 code{background:#262a33;padding:2px 6px;border-radius:4px}a{color:#7aa7ff}</style>
 <h1>Presenter-Pro</h1>
 <h2>OBS-Browserquelle</h2>
+<p>Einzelne Bausteine (jeweils eigene Browserquelle): ${BLOCKS.map((x) => `<br>${x.label}: <a href="/obs/${x.id}">${b}/obs/${x.id}</a>`).join('')}</p>
 <p>Ausgabe: <a href="/output">${b}/output</a><br>Transparent (z. B. Bauchbinde): <code>${b}/output?transparent=1</code><br>Countdown (eigene Quelle): <a href="/countdown">${b}/countdown</a> · transparent: <code>${b}/countdown?transparent=1</code><br>Bühnenansicht mit Notizen: <a href="/stage">${b}/stage</a></p>
 <h2>Fernsteuerung (Stream Deck / Companion)</h2>
 <p>${['next', 'prev', 'nextItem', 'prevItem', 'clear', 'black', 'clearAll', 'goto/3', 'item/2', 'scene/Vollbild', 'status']
@@ -231,6 +241,8 @@ function onSocket(ws: WebSocket): void {
   ws.send(JSON.stringify({ type: 'stage', stage: getStage() }))
   ws.send(JSON.stringify({ type: 'status', status: getStatus() }))
   ws.send(JSON.stringify({ type: 'countdown', countdown: getCountdown() }))
+  ws.send(JSON.stringify({ type: 'scenes', scenes: getScenes() }))
+  ws.send(JSON.stringify({ type: 'obs', obs: getObs() }))
   ws.on('message', (data) => {
     try {
       const msg = JSON.parse(String(data)) as { type: string; command?: string; value?: string | number }

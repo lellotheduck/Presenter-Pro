@@ -16,8 +16,9 @@ const FRAME: LiveFrame = {
 }
 
 export function CountdownPage() {
-  useLiveSocket()
-  const transparent = hashParams().get('transparent') === '1'
+  const { obs } = useLiveSocket()
+  const params = hashParams()
+  const transparent = params.has('transparent') ? params.get('transparent') === '1' : !!obs?.blocks.countdown?.transparent
   useEffect(() => {
     document.body.style.background = transparent ? 'transparent' : '#000'
   }, [transparent])

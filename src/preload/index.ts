@@ -55,6 +55,7 @@ const api = {
   importSheetPdf: invoke('sheets:importPdf'),
   sheetPageStatus: invoke('sheets:pageStatus'),
   saveSheetPages: invoke('sheets:savePages'),
+  ndiStatus: invoke('ndi:status'),
   listBibles: invoke('bible:list'),
   lookupBible: invoke('bible:lookup'),
   importBibles: invoke('bible:import'),

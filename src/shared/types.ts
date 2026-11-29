@@ -1,3 +1,4 @@
+import type { BlockConfig, BlockId } from './obs.ts'
 // Gemeinsame Datentypen für Haupt-, Preload- und Renderer-Prozess.
 
 /** Ein Abschnitt eines Liedes, z. B. Strophe 1 oder Refrain. */
@@ -178,6 +179,7 @@ export interface ResolvedLayer extends Omit<SceneLayer, 'path'> { src?: string }
 /** Was die Ausgabefenster / OBS anzeigen */
 export interface LiveFrame {
   sceneId: string | null
+  itemType?: EventItemType
   layers: ResolvedLayer[]
   content: ResolvedContent
   /** Schlüssel ändert sich bei jeder neuen Folie (für Überblendung) */
@@ -246,6 +248,12 @@ export interface Settings {
   shortcutsEnabled: boolean
   shortcuts: Shortcuts
   presentation: PresentationConfig
+  /** Einzelne Ausgaben für OBS / NDI */
+  obsBlocks: Record<BlockId, BlockConfig>
+  /** NDI: eigener Pfad zur NDI-Bibliothek (leer = automatisch suchen) */
+  ndiLibPath: string
+  /** Tonausgabe der Videos in den Ausgabefenstern (Gerätename, z. B. „Dante Virtual Soundcard“; leer = Standard) */
+  audioOutput: string
   /** Bühnenansicht für Bühnenmonitore */
   stage: { enabled: boolean; mode: 'window' | 'web' }
   transitionMs: number
@@ -262,6 +270,8 @@ export interface ServerInfo { port: number; addresses: string[] }
 /** Live-Bild vor dem Auflösen der Dateipfade (vom Steuerfenster an den Hauptprozess) */
 export interface RawFrame {
   sceneId: string | null
+  /** Art des live geschalteten Elements (für die einzelnen OBS-Bausteine) */
+  itemType?: EventItemType
   layers: SceneLayer[]
   content: SlideContent
   contentKey: string

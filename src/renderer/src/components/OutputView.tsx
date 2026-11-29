@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatRemaining, useCountdownState, useRemaining } from '../lib/countdown'
 import { SheetStrip } from './SheetStrip'
+import { sinkRef } from '../lib/audioSink'
 import type { LiveFrame, ResolvedContent, ResolvedLayer, TextStyle } from '@shared/types'
 import { DEFAULT_TEXT_STYLE } from '@shared/defaults'
 
@@ -148,7 +149,7 @@ function MediaLayer({ layer, base, preview }: { layer: ResolvedLayer; base: stri
       return layer.src ? <img src={url(base, layer.src)} style={fit} draggable={false} /> : null
     case 'video':
       return layer.src ? (
-        <video src={url(base, layer.src)} style={fit} autoPlay loop={layer.loop ?? true} muted={preview || layer.muted} playsInline />
+        <video ref={preview ? undefined : sinkRef} src={url(base, layer.src)} style={fit} autoPlay loop={layer.loop ?? true} muted={preview || layer.muted} playsInline />
       ) : null
     case 'text':
       return <TextBlock text={layer.text ?? ''} style={layer.style ?? DEFAULT_TEXT_STYLE} />
@@ -243,7 +244,7 @@ function ContentRender({ content, style, fit, base, preview, inlineCaption }: { 
     case 'image':
       return <img src={url(base, content.url)} style={css} draggable={false} />
     case 'video':
-      return <video src={url(base, content.url)} style={css} autoPlay loop={content.loop} muted={preview} playsInline />
+      return <video ref={preview ? undefined : sinkRef} src={url(base, content.url)} style={css} autoPlay loop={content.loop} muted={preview} playsInline />
     default:
       return null
   }
