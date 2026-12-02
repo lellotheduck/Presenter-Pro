@@ -10,7 +10,7 @@ import { networkInterfaces } from 'node:os'
 import { extname, join, normalize, resolve } from 'node:path'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { RemoteCommand, ServerInfo } from '@shared/types'
-import { getCountdown, getListFrame, getObs, getScenes, getStatus, onLiveChange, getFrame, getStage } from './live'
+import { getCountdown, getListFrame, getObs, getPhoto, getScenes, getStatus, onLiveChange, getFrame, getStage } from './live'
 import { BLOCKS } from '@shared/obs'
 
 const MIME: Record<string, string> = {
@@ -72,13 +72,22 @@ export function baseUrl(): string {
 
 function parseCommand(path: string, query: URLSearchParams): RemoteCommand | null {
   const [cmd, arg] = path.split('/').filter(Boolean)
-  const simple = ['next', 'prev', 'nextItem', 'prevItem', 'first', 'clear', 'black', 'clearAll', 'hideMedia', 'listNext', 'listPrev', 'listNextSong', 'listPrevSong', 'listClear']
+  const simple = ['next', 'prev', 'nextItem', 'prevItem', 'first', 'clear', 'black', 'clearAll', 'hideMedia', 'photo', 'listNext', 'listPrev', 'listNextSong', 'listPrevSong', 'listClear']
   const found = simple.find((s) => s.toLowerCase() === (cmd ?? '').toLowerCase())
   if (found) return found as RemoteCommand
   const value = arg ?? query.get('value') ?? query.get('index') ?? query.get('name') ?? ''
   if (cmd === 'goto' || cmd === 'slide') return { type: 'goto', index: Math.max(0, parseInt(value, 10) - 1) }
   if (cmd === 'item') return { type: 'item', index: Math.max(0, parseInt(value, 10) - 1) }
   if (cmd === 'scene') return { type: 'scene', name: decodeURIComponent(value) }
+  if (cmd === 'foto') {
+    // /api/foto · /api/foto/aufnehmen · /ein · /aus · /umschalten
+    const a = (arg ?? 'aufnehmen').toLowerCase()
+    if (a === 'aufnehmen' || a === 'capture') return 'photo'
+    if (a === 'ein' || a === 'zeigen' || a === 'show') return { type: 'photoVisible', value: true }
+    if (a === 'aus' || a === 'hide') return { type: 'photoVisible', value: false }
+    if (a === 'umschalten' || a === 'toggle') return { type: 'photoVisible', value: 'toggle' }
+    return null
+  }
   if (cmd === 'liste') {
     // /api/liste/weiter · /zurueck · /naechstes-lied · /voriges-lied · /aus · /lied/3
     const a = (arg ?? '').toLowerCase()
@@ -171,11 +180,11 @@ function handle(req: IncomingMessage, res: ServerResponse): void {
   const block = /^\/obs\/([a-z]+)\/?$/.exec(p)?.[1]
   if (block && BLOCKS.some((b) => b.id === block)) {
     url.searchParams.set('block', block)
-    url.pathname = block === 'countdown' ? '/countdown' : '/output'
+    url.pathname = block === 'countdown' ? '/countdown' : block === 'foto' ? '/photo' : '/output'
     req.url = url.pathname + url.search
     return handle(req, res)
   }
-  const page = /^\/(output|stage|countdown)\/?$/.exec(p)?.[1]
+  const page = /^\/(output|stage|countdown|photo)\/?$/.exec(p)?.[1]
   if (page) {
     const qs = url.search ? url.search.slice(1) : ''
     const hash = `#/${page}${qs ? '?' + qs : ''}`
@@ -210,7 +219,7 @@ code{background:#262a33;padding:2px 6px;border-radius:4px}a{color:#7aa7ff}</styl
 <p>Ausgabe: <a href="/output">${b}/output</a><br>Transparent (z. B. Bauchbinde): <code>${b}/output?transparent=1</code><br>Countdown (eigene Quelle): <a href="/countdown">${b}/countdown</a> · transparent: <code>${b}/countdown?transparent=1</code><br>Bühnenansicht mit Notizen: <a href="/stage">${b}/stage</a></p>
 <h2>Fernsteuerung (Stream Deck / Companion)</h2>
 <p>${['next', 'prev', 'nextItem', 'prevItem', 'clear', 'black', 'clearAll', 'goto/3', 'item/2', 'scene/Vollbild', 'status']
-    .concat(['liste/weiter', 'liste/zurueck', 'liste/naechstes-lied', 'liste/voriges-lied', 'liste/lied/1', 'liste/aus', 'countdown/start/5', 'countdown/until/10:00', 'countdown/stop'])
+    .concat(['foto/aufnehmen', 'foto/ein', 'foto/aus', 'liste/weiter', 'liste/zurueck', 'liste/naechstes-lied', 'liste/voriges-lied', 'liste/lied/1', 'liste/aus', 'countdown/start/5', 'countdown/until/10:00', 'countdown/stop'])
     .map((c) => `<code>${b}/api/${c}</code>`)
     .join('<br>')}</p>`
 }
@@ -259,6 +268,7 @@ function onSocket(ws: WebSocket): void {
   ws.send(JSON.stringify({ type: 'countdown', countdown: getCountdown() }))
   ws.send(JSON.stringify({ type: 'scenes', scenes: getScenes() }))
   ws.send(JSON.stringify({ type: 'listframe', listframe: getListFrame() }))
+  ws.send(JSON.stringify({ type: 'photo', photo: getPhoto() }))
   ws.send(JSON.stringify({ type: 'obs', obs: getObs() }))
   ws.on('message', (data) => {
     try {

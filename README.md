@@ -17,6 +17,12 @@ Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen
 
 ---
 
+## Installation unter Windows
+
+Unter **Actions** (letzter Lauf → *Artifacts* → „Presenter-Pro-Windows“) oder unter **Releases** `Presenter-Pro-Setup-x.y.z.exe` herunterladen und starten.
+Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“ an, weil die App nicht signiert ist. Dann auf **Weitere Informationen → Trotzdem ausführen** klicken.
+Der PowerPoint-Import nutzt das installierte Microsoft PowerPoint (Office).
+
 ## Installation (Mac mit Apple Silicon M1–M4)
 
 1. Unter **Actions** (letzter erfolgreicher Lauf → *Artifacts*) oder unter **Releases** die Datei `Presenter-Pro-x.y.z-arm64.dmg` herunterladen.
@@ -69,6 +75,18 @@ Oben erscheint dann statt „Szenen“ der Bereich **🎬 OBS-Ausgaben** mit all
 
 Oben links steht **▶ Ablauf & Live**: dein Monitor zum Präsentieren, mit Ablauf, Folien und Live-Vorschau.
 Mit etwas Abstand folgen die Bereiche zum Pflegen: **♪ Lieder**, **𝄞 Noten**, **▦ Szenen**, **⏱ Countdown**. Rechts sind **⚙︎ Einstellungen** und **Präsentieren**.
+
+## 📷 Kamera-Foto (z. B. 360°-Kamera)
+
+Bereich **📷 Kamera-Foto**: Die Kamera hängt per USB am Rechner mit Presenter-Pro. 360°-Kameras wie Insta360 (Webcam-Modus) oder Ricoh Theta (Live-/UVC-Modus) erscheinen als normale Webcam.
+- **Aufnehmen**, wann du willst:
+  - großer Knopf **📸 Foto aufnehmen**, optional mit 3/5/10 Sekunden Countdown
+  - globales Tastenkürzel **Ctrl+Alt+F**, funktioniert auch, wenn OBS im Vordergrund ist
+  - Stream-Deck-Taste **„Foto aufnehmen“**
+  - Web-Befehl `http://127.0.0.1:5055/api/foto`, z. B. aus OBS, Companion oder einem Skript
+- Das Foto wird in voller Auflösung gespeichert (Bibliothek → `Fotos/`) und sofort an den **eigenen OBS-Link** `http://127.0.0.1:5055/obs/foto` gesendet. Auf Wunsch geht es auch per NDI („Presenter-Pro – Kamera-Foto“) oder über die Szene „Kamera-Foto“ auf den Beamer.
+- **Darstellung:** ganzes Bild, füllend oder **360°-Schwenk** (das Panorama läuft langsam durch)
+- Frühere Fotos per Klick erneut senden. Ein-/Ausblenden über Knopf, Stream-Deck-Taste „Foto ein/aus“ oder `/api/foto/ein`, `/api/foto/aus`, `/api/foto/umschalten`.
 
 ## Liederlisten
 

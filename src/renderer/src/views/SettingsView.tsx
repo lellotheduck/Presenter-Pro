@@ -14,7 +14,8 @@ const SHORTCUT_LABELS: Record<keyof Shortcuts, string> = {
   prevItem: 'Voriges Element',
   black: 'Schwarzbild',
   clear: 'Text aus',
-  clearAll: 'Alles leeren'
+  clearAll: 'Alles leeren',
+  photo: 'Foto aufnehmen'
 }
 
 export function SettingsView() {

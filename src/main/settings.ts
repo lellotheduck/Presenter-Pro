@@ -24,6 +24,7 @@ export function getSettings(): Settings {
       webdav: { ...defaults.webdav, ...raw.webdav },
       shortcuts: { ...defaults.shortcuts, ...raw.shortcuts },
       presentation: { ...defaults.presentation, ...raw.presentation },
+      photo: { ...defaults.photo, ...raw.photo },
       // Wer die Bühnenansicht schon genutzt hat, behält sie eingeschaltet
       stage: { ...defaults.stage, enabled: raw.stage?.enabled ?? raw.presentation?.stageDisplayId != null, ...raw.stage },
       obsBlocks: Object.fromEntries(

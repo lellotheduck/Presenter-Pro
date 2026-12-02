@@ -12,6 +12,7 @@ const LAYER_TYPES: { type: LayerType; label: string }[] = [
   { type: 'content', label: 'Inhalt (Folie / Liedtext)' },
   { type: 'caption', label: 'Quellenangabe (Bibelstelle)' },
   { type: 'countdown', label: 'Countdown' },
+  { type: 'photo', label: 'Kamera-Foto (zuletzt gesendet)' },
   { type: 'image', label: 'Bild' },
   { type: 'video', label: 'Video' },
   { type: 'color', label: 'Farbfläche' },
@@ -78,7 +79,7 @@ export function ScenesView() {
             w: 100,
             h: 100,
             opacity: 1,
-            fit: type === 'color' ? 'fill' : type === 'caption' || type === 'countdown' ? 'contain' : 'cover',
+            fit: type === 'color' ? 'fill' : type === 'caption' || type === 'countdown' || type === 'photo' ? 'contain' : 'cover',
             path,
             loop: true,
             muted: true,
@@ -316,6 +317,7 @@ function LayerProps({ layer, onChange }: { layer: SceneLayer; onChange: (p: Part
         </>
       )}
       {layer.type === 'caption' && <p className="hint">Zeigt die Quellenangabe der aktuellen Folie, z. B. „Johannes 3,16“ bei Bibelstellen.</p>}
+      {layer.type === 'photo' && <p className="hint">Zeigt das zuletzt gesendete Kamera-Foto. Aufnehmen und Darstellung: Bereich „Kamera-Foto“.</p>}
       {layer.type === 'countdown' && <p className="hint">Zeigt den laufenden Countdown. Texte und Schrift stellst du unter Einstellungen → Countdown ein.</p>}
       {(layer.type === 'content' || layer.type === 'text' || layer.type === 'caption') && <StyleEditor style={style} onChange={setStyle} />}
     </div>

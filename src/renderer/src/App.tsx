@@ -9,6 +9,7 @@ import { PresentDialog } from './components/PresentDialog'
 import { CountdownView } from './views/CountdownView'
 import { ObsView } from './views/ObsView'
 import { SetlistView } from './views/SetlistView'
+import { PhotoView } from './views/PhotoView'
 import { formatRemaining, setCountdownState, useRemaining } from './lib/countdown'
 
 /** Bereiche zum Pflegen – stehen mit etwas Abstand hinter „Ablauf & Live“ */
@@ -16,11 +17,12 @@ const EDIT_TABS: { id: View; label: string; icon: string }[] = [
   { id: 'songs', label: 'Lieder', icon: '♪' },
   { id: 'sheets', label: 'Noten', icon: '𝄞' },
   { id: 'scenes', label: 'Szenen', icon: '▦' },
-  { id: 'countdown', label: 'Countdown', icon: '⏱' }
+  { id: 'countdown', label: 'Countdown', icon: '⏱' },
+  { id: 'photo', label: 'Kamera-Foto', icon: '📷' }
 ]
 
 export function App() {
-  const { view, setView, settings, init, presenting, toast, blackout, hideContent, command } = useStore()
+  const { view, setView, settings, init, presenting, toast, blackout, hideContent, command, photoCountdown } = useStore()
   const [presentOpen, setPresentOpen] = useState(false)
   const [error, setError] = useState('')
 
@@ -118,10 +120,12 @@ export function App() {
         {view === 'countdown' && <CountdownView />}
         {view === 'obs' && <ObsView />}
         {view === 'setlists' && <SetlistView />}
+        {view === 'photo' && <PhotoView />}
         {view === 'settings' && <SettingsView />}
       </main>
       {presentOpen && <PresentDialog onClose={() => setPresentOpen(false)} />}
       {toast && <div className={`toast ${toast.kind}`}>{toast.text}</div>}
+      {photoCountdown > 0 && <div className="photo-countdown">📸 {photoCountdown}</div>}
     </div>
   )
 }

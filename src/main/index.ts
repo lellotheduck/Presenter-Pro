@@ -7,9 +7,10 @@ import { getSettings, saveSettings, setWebdavPassword } from './settings'
 import { availableConverters, closeWatchers, findLibreOffice, hasKeynote, hasPowerPoint, loadPptx, POWERPOINT_APP, saveRenderedSlides } from './pptx'
 import { execFile } from 'node:child_process'
 import { baseUrl, mediaUrl, serverInfo, startServer, stopServer } from './server'
-import { addCountdown, getCountdown, refreshCountdown, setListFrame, setFrame, setPresenting, setStage, startCountdown, stopCountdown, type RawFrame } from './live'
+import { addCountdown, getCountdown, getPhoto, refreshCountdown, refreshPhoto, setListFrame, setPhoto, setFrame, setPresenting, setStage, startCountdown, stopCountdown, type RawFrame } from './live'
 import { importBibles, listBibles, lookup } from './bible'
 import * as sheets from './sheets'
+import * as photos from './photos'
 import { ndiStatus, stopNdi, updateNdi } from './ndi'
 import { setObs, setScenes } from './live'
 import { syncNow, testConnection } from './webdav'
@@ -140,6 +141,12 @@ function sendCommand(cmd: RemoteCommand): void {
     mainWindow?.webContents.send('countdown:changed', getCountdown())
     return
   }
+  if (typeof cmd === 'object' && cmd.type === 'photoVisible') {
+    const cur = getPhoto()
+    const st = setPhoto({ visible: cmd.value === 'toggle' ? !cur.visible : cmd.value })
+    mainWindow?.webContents.send('photo:changed', st)
+    return
+  }
   mainWindow?.webContents.send('remote:command', cmd)
 }
 
@@ -237,6 +244,7 @@ function registerIpc(): void {
     let shortcutErrors: string[] = []
     if (patch.shortcuts || patch.shortcutsEnabled !== undefined) shortcutErrors = registerShortcuts()
     if (patch.countdown) refreshCountdown()
+    if (patch.photo) refreshPhoto()
     let ndiError = ''
     if (patch.obsBlocks || patch.audioOutput !== undefined || patch.ndiLibPath !== undefined) {
       broadcastObs()
@@ -251,6 +259,28 @@ function registerIpc(): void {
     return { settings: s, shortcutErrors, ndiError }
   })
   handle('settings:setWebdavPassword', (pw: string) => setWebdavPassword(pw))
+
+  handle('photo:save', (bytes: Uint8Array, send: boolean) => {
+    const info = photos.savePhoto(bytes)
+    if (send) {
+      const st = setPhoto({ name: info.name, url: mediaUrl(photos.photoPath(info.name)), takenAt: info.takenAt, visible: true })
+      mainWindow?.webContents.send('photo:changed', st)
+    }
+    return info
+  })
+  handle('photo:list', () => photos.listPhotos())
+  handle('photo:get', () => getPhoto())
+  handle('photo:path', (name: string) => photos.photoPath(name))
+  handle('photo:send', (name: string) => {
+    const info = photos.listPhotos(1000).find((p) => p.name === name)
+    return setPhoto({ name, url: mediaUrl(photos.photoPath(name)), takenAt: info?.takenAt ?? null, visible: true })
+  })
+  handle('photo:visible', (v: boolean) => setPhoto({ visible: v }))
+  handle('photo:delete', (name: string) => {
+    photos.deletePhoto(name)
+    if (getPhoto().name === name) setPhoto({ name: null, url: null, takenAt: null, visible: false })
+    scheduleSync()
+  })
 
   handle('setlists:list', () => lib.listSetlists())
   handle('setlists:get', (id: string) => lib.readSetlist(id))
@@ -348,7 +378,7 @@ function registerIpc(): void {
   )
   handle('pptx:tools', () => ({ libreOffice: findLibreOffice(), keynote: hasKeynote(), powerpoint: hasPowerPoint(), order: availableConverters() }))
   handle('pptx:openInPowerPoint', (p: string) =>
-    hasPowerPoint() ? new Promise<void>((r) => execFile('/usr/bin/open', ['-a', POWERPOINT_APP, p], () => r())) : shell.openPath(p)
+    process.platform === 'darwin' && hasPowerPoint() ? new Promise<void>((r) => execFile('/usr/bin/open', ['-a', POWERPOINT_APP, p], () => r())) : shell.openPath(p)
   )
 
   handle('media:urls', (paths: string[]) => ({

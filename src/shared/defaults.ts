@@ -99,6 +99,15 @@ export function defaultScenes(): Scene[] {
       ]
     },
     {
+      id: 'foto',
+      name: 'Kamera-Foto',
+      updatedAt: now,
+      layers: [
+        { id: 'bg', name: 'Hintergrund', type: 'color', visible: true, x: 0, y: 0, w: 100, h: 100, opacity: 1, fit: 'fill', color: '#000000' },
+        { id: 'photo', name: 'Kamera-Foto', type: 'photo', visible: true, x: 0, y: 0, w: 100, h: 100, opacity: 1, fit: 'contain' }
+      ]
+    },
+    {
       id: 'bauchbinde',
       name: 'Bauchbinde (für OBS)',
       updatedAt: now,
@@ -143,10 +152,12 @@ export function defaultSettings(libraryPath: string): Settings {
       prevItem: 'Control+Alt+Up',
       black: 'Control+Alt+B',
       clear: 'Control+Alt+C',
-      clearAll: 'Control+Alt+X'
+      clearAll: 'Control+Alt+X',
+      photo: 'Control+Alt+F'
     },
     presentation: { outputDisplayId: null, stageDisplayId: null },
     stage: { enabled: false, mode: 'window' },
+    photo: { camera: '', width: 3840, height: 1920, countdown: 0, autoSend: true, display: 'contain', panSeconds: 60, keepOpen: false },
     mode: 'standalone',
     obsTarget: 'local',
     obsBlocks: Object.fromEntries(BLOCKS.map((b) => [b.id, defaultBlockConfig(b.id)])) as Settings['obsBlocks'],

@@ -29,6 +29,17 @@ mac:
     NSCameraUsageDescription: Presenter-Pro zeigt Kamerabilder in Szenen an.
     NSMicrophoneUsageDescription: Presenter-Pro benötigt das Mikrofon nur, wenn eine Kamera mit Ton verwendet wird.
     NSAppleEventsUsageDescription: Presenter-Pro nutzt Keynote, um PowerPoint-Dateien umzuwandeln, falls LibreOffice fehlt.
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Presenter-Pro
+  artifactName: Presenter-Pro-Setup-${version}.${ext}
 dmg:
   title: Presenter-Pro
   writeUpdateInfo: false

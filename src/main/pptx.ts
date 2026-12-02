@@ -76,9 +76,9 @@ export function saveRenderedSlides(path: string, mtimeMs: number, notes: string[
 
 // ------------------------------------------------------------------ Konvertierung
 
-function run(cmd: string, args: string[], timeoutMs = 180_000): Promise<string> {
+function run(cmd: string, args: string[], timeoutMs = 180_000, env?: Record<string, string>): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile(cmd, args, { timeout: timeoutMs, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile(cmd, args, { timeout: timeoutMs, maxBuffer: 10 * 1024 * 1024, env: env ? { ...process.env, ...env } : undefined, windowsHide: true }, (err, stdout, stderr) => {
       if (err) reject(new Error(`${basename(cmd)}: ${stderr || err.message}`))
       else resolve(stdout)
     })
@@ -94,7 +94,9 @@ export function findLibreOffice(): string | null {
     '/opt/homebrew/bin/soffice',
     '/usr/local/bin/soffice',
     '/usr/bin/soffice',
-    '/usr/bin/libreoffice'
+    '/usr/bin/libreoffice',
+    'C:\\Program Files\\LibreOffice\\program\\soffice.exe',
+    'C:\\Program Files (x86)\\LibreOffice\\program\\soffice.exe'
   ].filter(Boolean)
   return candidates.find((c) => existsSync(c)) ?? null
 }
@@ -104,8 +106,17 @@ export function hasKeynote(): boolean {
 }
 
 export const POWERPOINT_APP = '/Applications/Microsoft PowerPoint.app'
+const WIN_POWERPOINT = [
+  'C:\\Program Files\\Microsoft Office\\root\\Office16\\POWERPNT.EXE',
+  'C:\\Program Files (x86)\\Microsoft Office\\root\\Office16\\POWERPNT.EXE',
+  'C:\\Program Files\\Microsoft Office\\Office16\\POWERPNT.EXE',
+  'C:\\Program Files (x86)\\Microsoft Office\\Office16\\POWERPNT.EXE',
+  'C:\\Program Files\\Microsoft Office\\root\\Office15\\POWERPNT.EXE'
+]
 export function hasPowerPoint(): boolean {
-  return process.platform === 'darwin' && existsSync(POWERPOINT_APP)
+  if (process.platform === 'darwin') return existsSync(POWERPOINT_APP)
+  if (process.platform === 'win32') return WIN_POWERPOINT.some((p) => existsSync(p))
+  return false
 }
 
 export type Converter = 'powerpoint' | 'keynote' | 'libreoffice'
@@ -149,6 +160,7 @@ async function convertToPdf(path: string, outDir: string): Promise<string> {
  * nur für die Umwandlung, wird es danach wieder beendet.
  */
 async function viaPowerPoint(path: string, outDir: string): Promise<string> {
+  if (process.platform === 'win32') return viaPowerPointWindows(path, outDir)
   const ppDocs = join(app.getPath('home'), 'Library/Containers/com.microsoft.Powerpoint/Data/Documents')
   const tmpName = `presenter-pro-${createHash('sha1').update(path + Date.now()).digest('hex').slice(0, 10)}.pdf`
   const ppOut = join(ppDocs, tmpName)
@@ -179,6 +191,24 @@ async function viaPowerPoint(path: string, outDir: string): Promise<string> {
   const out = join(outDir, 'slides.pdf')
   copyFileSync(ppOut, out)
   rmSync(ppOut, { force: true })
+  return out
+}
+
+/** Windows: PowerPoint über die Office-Schnittstelle (COM) per PowerShell als PDF speichern */
+async function viaPowerPointWindows(path: string, outDir: string): Promise<string> {
+  const out = join(outDir, 'slides.pdf')
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    '$app = New-Object -ComObject PowerPoint.Application',
+    '$before = $app.Presentations.Count',
+    // ReadOnly = msoTrue (-1), Untitled = msoFalse (0), WithWindow = msoFalse (0)
+    '$pres = $app.Presentations.Open($env:PP_IN, -1, 0, 0)',
+    '$pres.SaveAs($env:PP_OUT, 32)', // ppSaveAsPDF
+    '$pres.Close()',
+    'if ($before -eq 0 -and $app.Presentations.Count -eq 0) { $app.Quit() }'
+  ].join('; ')
+  await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], 240_000, { PP_IN: path, PP_OUT: out })
+  if (!existsSync(out)) throw new Error('PowerPoint hat kein PDF erzeugt.')
   return out
 }
 

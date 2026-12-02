@@ -3,7 +3,7 @@
 import WebSocket from 'ws'
 
 interface Settings { scene?: string; minutes?: string; host?: string; port?: string }
-interface Status { list?: { song: string; slide: number; slides: number; songIndex: number; songs: number; hidden: boolean }; presenting: boolean; slide: number; slides: number; slideLabel: string; blackout: boolean; hideContent: boolean; item: string }
+interface Status { photo?: { name: string | null; visible: boolean }; list?: { song: string; slide: number; slides: number; songIndex: number; songs: number; hidden: boolean }; presenting: boolean; slide: number; slides: number; slideLabel: string; blackout: boolean; hideContent: boolean; item: string }
 
 const arg = (name: string): string => process.argv[process.argv.indexOf(name) + 1] ?? ''
 const sdPort = arg('-port')
@@ -44,6 +44,8 @@ sd.on('message', (raw) => {
     if (cmd === 'countdown') {
       const running = countdown.target !== null && countdown.target > Date.now() + countdown.offset
       pp.send(JSON.stringify({ type: 'command', command: 'countdown', value: running ? 'stop' : `start/${c.settings.minutes || ''}` }))
+    } else if (cmd === 'photoToggle') {
+      pp.send(JSON.stringify({ type: 'command', command: 'foto', value: 'umschalten' }))
     } else if (cmd === 'scene') pp.send(JSON.stringify({ type: 'command', command: 'scene', value: c.settings.scene ?? '' }))
     else pp.send(JSON.stringify({ type: 'command', command: cmd }))
   }
@@ -101,6 +103,7 @@ function render(): void {
     if (cmd === 'next') setTitle(ctx, status.slides ? `${status.slide}/${status.slides}` : '')
     else if (cmd === 'listNext') setTitle(ctx, status.list && status.list.slides ? `${status.list.slide}/${status.list.slides}` : '')
     else if (cmd === 'listNextSong') setTitle(ctx, status.list && status.list.songs ? `Lied ${status.list.songIndex + 1}/${status.list.songs}` : '')
+    else if (cmd === 'photoToggle') setTitle(ctx, status.photo?.visible ? 'AN' : 'AUS')
     else if (cmd === 'listClear') setTitle(ctx, status.list?.hidden ? 'AUS' : '')
     else if (cmd === 'black') setTitle(ctx, status.blackout ? 'AN' : '')
     else if (cmd === 'clear') setTitle(ctx, status.hideContent ? 'AUS' : '')

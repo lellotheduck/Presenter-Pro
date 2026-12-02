@@ -53,7 +53,7 @@ export interface TextStyle {
   boxColor: string // Hintergrundbox hinter dem Text ('' = keine)
 }
 
-export type LayerType = 'content' | 'caption' | 'countdown' | 'image' | 'video' | 'color' | 'text' | 'web' | 'camera'
+export type LayerType = 'content' | 'caption' | 'countdown' | 'photo' | 'image' | 'video' | 'color' | 'text' | 'web' | 'camera'
 
 export interface SceneLayer {
   id: string
@@ -219,6 +219,8 @@ export type RemoteCommand =
   | 'next' | 'prev' | 'nextItem' | 'prevItem' | 'first'
   | 'clear' | 'black' | 'clearAll' | 'hideMedia'
   | 'listNext' | 'listPrev' | 'listNextSong' | 'listPrevSong' | 'listClear'
+  | 'photo'
+  | { type: 'photoVisible'; value: boolean | 'toggle' }
   | { type: 'listSong'; index: number }
   | { type: 'goto'; index: number }
   | { type: 'scene'; name: string }
@@ -246,6 +248,7 @@ export interface Shortcuts {
   black: string
   clear: string
   clearAll: string
+  photo: string
 }
 
 export interface Settings {
@@ -271,6 +274,8 @@ export interface Settings {
   ndiLibPath: string
   /** Tonausgabe der Videos in den Ausgabefenstern (Gerätename, z. B. „Dante Virtual Soundcard“; leer = Standard) */
   audioOutput: string
+  /** Kamera-Foto (z. B. 360°-Kamera) */
+  photo: PhotoConfig
   /** Bühnenansicht für Bühnenmonitore */
   stage: { enabled: boolean; mode: 'window' | 'web' }
   transitionMs: number
@@ -336,3 +341,32 @@ export interface Setlist {
   updatedAt: string
 }
 export type SetlistSummary = Pick<Setlist, 'id' | 'name' | 'date' | 'updatedAt'> & { count: number }
+
+export interface PhotoConfig {
+  /** Kamera (Name; leer = Standardkamera) */
+  camera: string
+  /** gewünschte Auflösung – die Kamera liefert die nächstmögliche */
+  width: number
+  height: number
+  /** Countdown vor der Aufnahme in Sekunden (0 = sofort) */
+  countdown: number
+  /** neues Foto sofort an die Ausgabe senden */
+  autoSend: boolean
+  /** Darstellung: ganzes Bild, füllend, oder 360°-Schwenk (für Panoramabilder) */
+  display: 'contain' | 'cover' | 'pan'
+  /** Dauer einer vollen Umdrehung beim Schwenk (Sekunden) */
+  panSeconds: number
+  /** Kamera dauerhaft bereithalten (sofortige Aufnahme, Kamera bleibt an) */
+  keepOpen: boolean
+}
+
+/** Aktuell gesendetes Foto */
+export interface PhotoState {
+  name: string | null
+  url: string | null
+  takenAt: string | null
+  visible: boolean
+  config: PhotoConfig
+}
+
+export interface PhotoInfo { name: string; takenAt: string; size: number }

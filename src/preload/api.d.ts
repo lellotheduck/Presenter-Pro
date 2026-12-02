@@ -1,5 +1,5 @@
 import type {
-  Setlist, SetlistSummary, BibleInfo, BibleLookup, SheetBook, SheetSongSummary, CountdownState, DisplayInfo, EventSummary, LiveFrame, PptxInfo, PresentationConfig, RemoteCommand, Scene,
+  PhotoInfo, PhotoState, Setlist, SetlistSummary, BibleInfo, BibleLookup, SheetBook, SheetSongSummary, CountdownState, DisplayInfo, EventSummary, LiveFrame, PptxInfo, PresentationConfig, RemoteCommand, Scene,
   RawFrame, ServerInfo, Settings, SongImportOptions, ShowEvent, Song, SongSummary, StageInfo, SyncResult
 } from '../shared/types'
 
@@ -17,6 +17,14 @@ export interface Api {
   getSettings(): Promise<Settings>
   saveSettings(patch: Partial<Settings>): Promise<{ settings: Settings; shortcutErrors: string[]; ndiError: string }>
   setWebdavPassword(pw: string): Promise<void>
+  savePhoto(bytes: Uint8Array, send: boolean): Promise<PhotoInfo>
+  listPhotos(): Promise<PhotoInfo[]>
+  getPhoto(): Promise<PhotoState>
+  photoPath(name: string): Promise<string>
+  sendPhoto(name: string): Promise<PhotoState>
+  setPhotoVisible(v: boolean): Promise<PhotoState>
+  deletePhoto(name: string): Promise<void>
+  onPhoto(fn: (s: PhotoState) => void): Off
   listSetlists(): Promise<SetlistSummary[]>
   getSetlist(id: string): Promise<Setlist | null>
   saveSetlist(l: Setlist): Promise<Setlist>

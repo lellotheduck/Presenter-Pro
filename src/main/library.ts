@@ -10,7 +10,7 @@ import { openLyricsToSong, sngToSong, songToOpenLyrics, txtToSongs } from '@shar
 import { defaultScenes } from '@shared/defaults'
 import { getSettings, saveSettings } from './settings'
 
-export const DIRS = { songs: 'Lieder', events: 'Ereignisse', scenes: 'Szenen', sheets: 'Noten', setlists: 'Liederlisten' } as const
+export const DIRS = { songs: 'Lieder', events: 'Ereignisse', scenes: 'Szenen', sheets: 'Noten', setlists: 'Liederlisten', photos: 'Fotos' } as const
 
 export function libDir(kind: keyof typeof DIRS): string {
   const dir = join(getSettings().libraryPath, DIRS[kind])
@@ -26,6 +26,7 @@ export function slugify(title: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 80)
+    .replace(/[. ]+$/, '')
   return s || 'Unbenannt'
 }
 

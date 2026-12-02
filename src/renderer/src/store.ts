@@ -8,9 +8,11 @@ import { itemSlides, slideText, songSlides } from '@shared/slides'
 import { defaultScenes } from '@shared/defaults'
 import { loadPptxSlides } from './lib/pptxRender'
 import { ensureSheetPages } from './lib/sheetRender'
+import { takePhoto } from './lib/camera'
+import { setPhotoState } from './lib/photo'
 import { songSystems } from '@shared/sheet'
 
-export type View = 'show' | 'setlists' | 'songs' | 'sheets' | 'scenes' | 'obs' | 'countdown' | 'settings'
+export type View = 'show' | 'setlists' | 'songs' | 'sheets' | 'scenes' | 'obs' | 'countdown' | 'photo' | 'settings'
 
 interface LivePos { itemId: string; index: number }
 
@@ -43,6 +45,9 @@ interface State {
   listPos: { entry: number; slide: number } | null
   listHidden: boolean
   listFrame: LiveFrame | null
+  /** Kamera-Foto: laufender Countdown vor der Aufnahme (0 = keiner) */
+  photoCountdown: number
+  photoBusy: boolean
 
   setView(v: View): void
   notify(text: string, kind?: 'info' | 'error'): void
@@ -67,6 +72,7 @@ interface State {
   listGo(entry: number, slide: number): void
   listCommand(c: RemoteCommand): void
   pushList(): void
+  capturePhoto(): Promise<void>
 }
 
 let listSaveTimer: ReturnType<typeof setTimeout> | undefined
@@ -101,6 +107,8 @@ export const useStore = create<State>((set, get) => ({
   listPos: null,
   listHidden: false,
   listFrame: null,
+  photoCountdown: 0,
+  photoBusy: false,
 
   setView: (view) => set({ view }),
 
@@ -120,6 +128,8 @@ export const useStore = create<State>((set, get) => ({
     else if (events[0]) await get().openEvent(events[0].id)
 
     api.onCommand((c) => get().command(c))
+    void api.getPhoto().then(setPhotoState)
+    api.onPhoto(setPhotoState)
     api.onLiveFrame((f) => set({ liveFrame: f }))
     api.onPresentationChanged((p) => set({ presenting: p }))
     api.onLibraryChanged(() => void get().refreshLibrary())
@@ -265,6 +275,7 @@ export const useStore = create<State>((set, get) => ({
   },
 
   command(c) {
+    if (c === 'photo') return void get().capturePhoto()
     if ((typeof c === 'string' && c.startsWith('list')) || (typeof c === 'object' && c.type === 'listSong')) return get().listCommand(c)
     const s = get()
     const ev = s.event
@@ -500,6 +511,21 @@ export const useStore = create<State>((set, get) => ({
       hidden: s.listHidden
     }
     void api.setListLive(raw, info).then((f) => set({ listFrame: f }))
+  },
+
+  async capturePhoto() {
+    const cfg = get().settings?.photo
+    if (!cfg || get().photoBusy) return
+    set({ photoBusy: true })
+    try {
+      const info = await takePhoto(cfg, (n) => set({ photoCountdown: n }))
+      get().notify(cfg.autoSend ? `📸 Foto aufgenommen und gesendet (${info.name})` : `📸 Foto aufgenommen: ${info.name}`)
+      window.dispatchEvent(new CustomEvent('photo-taken', { detail: info }))
+    } catch (e) {
+      get().notify(`Kamera: ${(e as Error).message}`, 'error')
+    } finally {
+      set({ photoBusy: false, photoCountdown: 0 })
+    }
   },
 
   sheetBookSaved(book) {

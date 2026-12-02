@@ -1,11 +1,11 @@
 // Zentraler Live-Zustand: was gerade auf den Ausgaben zu sehen ist.
-import type { CountdownState, LiveFrame, RawFrame, ResolvedLayer, StageInfo } from '@shared/types'
+import type { CountdownState, PhotoState, LiveFrame, RawFrame, ResolvedLayer, StageInfo } from '@shared/types'
 import type { BlockConfig, BlockId } from '@shared/obs'
 import { getSettings } from './settings'
 export type { RawFrame }
 
 
-type Kind = 'frame' | 'stage' | 'status' | 'countdown' | 'scenes' | 'obs' | 'listframe'
+type Kind = 'frame' | 'stage' | 'status' | 'countdown' | 'scenes' | 'obs' | 'listframe' | 'photo'
 const listeners: ((kind: Kind, payload: unknown) => void)[] = []
 
 let frame: LiveFrame = {
@@ -111,6 +111,7 @@ export function getStatus(): Record<string, unknown> {
     hideMedia: frame.hideMedia,
     sceneId: frame.sceneId,
     list: listInfo,
+    photo: { name: photo.name, visible: photo.visible },
     countdownRunning: countdownTarget !== null && countdownTarget > Date.now(),
     countdownRemaining: countdownTarget ? Math.max(0, Math.round((countdownTarget - Date.now()) / 1000)) : 0
   }
@@ -183,3 +184,18 @@ export function setObs(o: ObsInfo): void {
   emit('obs', obs)
 }
 export const getObs = (): ObsInfo | null => obs
+
+// ------------------------------------------------------------------ Kamera-Foto
+
+let photo: { name: string | null; url: string | null; takenAt: string | null; visible: boolean } = { name: null, url: null, takenAt: null, visible: false }
+
+export function getPhoto(): PhotoState {
+  return { ...photo, config: getSettings().photo }
+}
+export function setPhoto(p: Partial<typeof photo>): PhotoState {
+  photo = { ...photo, ...p }
+  emit('photo', getPhoto())
+  emit('status', getStatus())
+  return getPhoto()
+}
+export const refreshPhoto = (): void => emit('photo', getPhoto())

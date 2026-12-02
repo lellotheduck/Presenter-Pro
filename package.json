@@ -14,7 +14,8 @@
     "test": "node --test --experimental-strip-types tests/*.test.ts",
     "dist:mac": "npm run build && electron-builder --mac --arm64",
     "streamdeck": "node streamdeck/build.mjs",
-    "bibles": "node --experimental-strip-types --no-warnings scripts/build-bibles.ts"
+    "bibles": "node --experimental-strip-types --no-warnings scripts/build-bibles.ts",
+    "dist:win": "npm run build && electron-builder --win --x64"
   },
   "dependencies": {
     "jszip": "^3.10.1",

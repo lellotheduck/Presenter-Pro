@@ -1,7 +1,7 @@
 // Einzelne Ausgaben („Bausteine“) für OBS / NDI: jeder Baustein zeigt nur seine Art von Inhalt.
 import type { EventItemType } from './types.ts'
 
-export type BlockId = 'alles' | 'lied' | 'liederliste' | 'bibel' | 'noten' | 'folien' | 'text' | 'countdown'
+export type BlockId = 'alles' | 'lied' | 'liederliste' | 'bibel' | 'noten' | 'folien' | 'text' | 'countdown' | 'foto'
 
 export interface BlockDef { id: BlockId; label: string; types: EventItemType[] | null; hint: string }
 
@@ -13,7 +13,8 @@ export const BLOCKS: BlockDef[] = [
   { id: 'noten', label: 'Noten', types: ['sheet'], hint: 'Nur Noten' },
   { id: 'folien', label: 'Folien & Medien', types: ['pptx', 'media'], hint: 'PowerPoint, Bilder, Videos' },
   { id: 'text', label: 'Textfolien', types: ['text'], hint: 'Eigene Textfolien' },
-  { id: 'countdown', label: 'Countdown', types: null, hint: 'Nur der Countdown' }
+  { id: 'countdown', label: 'Countdown', types: null, hint: 'Nur der Countdown' },
+  { id: 'foto', label: 'Kamera-Foto', types: null, hint: 'Zuletzt aufgenommenes Foto (z. B. 360°-Kamera)' }
 ]
 
 export interface BlockConfig {

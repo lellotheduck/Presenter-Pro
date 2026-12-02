@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { LiveFrame, ResolvedLayer, StageInfo } from '@shared/types'
 import type { BlockConfig, BlockId } from '@shared/obs'
 import { setCountdownState } from './countdown'
+import { setPhotoState } from './photo'
 
 export function socketUrl(): string {
   const q = new URLSearchParams(location.hash.split('?')[1] ?? '')
@@ -54,6 +55,7 @@ export function useLiveSocket(): {
         if (msg.type === 'scenes') setScenes(msg.scenes ?? {})
         if (msg.type === 'obs') setObs(msg.obs)
         if (msg.type === 'listframe') setListFrame(msg.listframe)
+        if (msg.type === 'photo') setPhotoState(msg.photo)
       }
       socket.onclose = () => {
         setConnected(false)

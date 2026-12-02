@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatRemaining, useCountdownState, useRemaining } from '../lib/countdown'
 import { SheetStrip } from './SheetStrip'
+import { PhotoBlock } from './PhotoBlock'
 import { sinkRef } from '../lib/audioSink'
 import type { LiveFrame, ResolvedContent, ResolvedLayer, TextStyle } from '@shared/types'
 import { DEFAULT_TEXT_STYLE } from '@shared/defaults'
@@ -69,6 +70,12 @@ export function OutputView({ frame, base, preview, transparent, className }: Pro
             <LayerBox key={l.id} layer={l}>
               <CountdownBlock />
             </LayerBox>
+          ) : l.type === 'photo' ? (
+            frame.hideMedia ? null : (
+              <LayerBox key={l.id} layer={l}>
+                <PhotoBlock base={base} />
+              </LayerBox>
+            )
           ) : frame.hideMedia && l.type !== 'color' && l.type !== 'text' ? null : (
             <LayerBox key={l.id} layer={l}>
               <MediaLayer layer={l} base={base} preview={preview} />
