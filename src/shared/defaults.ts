@@ -135,6 +135,8 @@ export function defaultCountdown(): CountdownConfig {
   }
 }
 
+export const CAMERA_POSITION_NAMES = ['Kanzel', 'Chor', 'Alles']
+
 export function defaultSettings(libraryPath: string): Settings {
   return {
     libraryPath,
@@ -162,9 +164,9 @@ export function defaultSettings(libraryPath: string): Settings {
       username: 'admin',
       hasPassword: false,
       presets: [
-        { name: 'Position 1', number: 1, url: '' },
-        { name: 'Position 2', number: 2, url: '' },
-        { name: 'Position 3', number: 3, url: '' }
+        { name: 'Kanzel', number: 1, url: '' },
+        { name: 'Chor', number: 2, url: '' },
+        { name: 'Alles', number: 3, url: '' }
       ],
       imageSource: 'auto',
       onvifPort: 2000,

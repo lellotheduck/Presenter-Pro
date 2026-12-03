@@ -76,14 +76,14 @@ Mit etwas Abstand folgen die Bereiche zum Pflegen: **♪ Lieder**, **𝄞 Noten*
 ## 📷 Kamera: 3 Positionen und Foto → OBS
 
 Für eine **Netzwerk-Kamera (PTZ)**, die per IP gesteuert wird:
-- **3 Knöpfe** fahren die Kamera in die 3 gespeicherten Positionen, z. B. Altar, Kanzel, Gemeinde.
+- **3 Knöpfe** fahren die Kamera in die 3 gespeicherten Positionen **Kanzel**, **Chor** und **Alles** (Preset 1, 2, 3 in der Kamera).
 - **„📸 Foto → OBS“** nimmt ein Standbild auf und sendet es an den eigenen Link `http://127.0.0.1:5055/obs/foto`. Den bindest du in OBS in eine Szene ein (Browserquelle 1920 × 1080, auf Wunsch auch per NDI).
 - **„👁 Live-Kontrolle“** zeigt das Live-Bild der Kamera kurz im Vollbild. Esc, ein Klick oder erneutes Drücken schließt es wieder.
 - Szenen und Stream steuerst du in OBS. Die Kamera wird bewusst **nicht per Tastenkürzel** gesteuert.
 
 **Bedienen:**
 - **Kamera-Fenster** (🗗 Kamera oben rechts): klein und immer im Vordergrund, auch über OBS
-- **Stream Deck:** Tasten „Kamera-Position“ (in den Tasten-Einstellungen Position 1/2/3 wählen; die Taste zeigt den Namen), „Foto aufnehmen → OBS“, „Kamera Live-Kontrolle“, „Foto ein/aus“
+- **Stream Deck:** Tasten „Kamera-Position“ (in den Tasten-Einstellungen 1 – Kanzel, 2 – Chor oder 3 – Alles wählen; die Taste zeigt den Namen). Das funktioniert immer, auch wenn das Kamera-Fenster minimiert, geschlossen oder im Hintergrund ist, „Foto aufnehmen → OBS“, „Kamera Live-Kontrolle“, „Foto ein/aus“
 - Web-Befehle, z. B. für Companion: `/api/kamera/position/1` … `/3`, `/api/foto`, `/api/kamera/live`, `/api/foto/aus`
 
 **Einrichten:** Bereich *📷 Kamera-Foto → Kamera → Netzwerk-Kamera*:

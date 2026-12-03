@@ -2,7 +2,7 @@ import { app, safeStorage } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Settings } from '@shared/types'
-import { defaultSettings } from '@shared/defaults'
+import { CAMERA_POSITION_NAMES, defaultSettings } from '@shared/defaults'
 
 const file = (): string => join(app.getPath('userData'), 'settings.json')
 const secretFile = (): string => join(app.getPath('userData'), 'webdav.secret')
@@ -25,7 +25,14 @@ export function getSettings(): Settings {
       shortcuts: { ...defaults.shortcuts, ...raw.shortcuts },
       presentation: { ...defaults.presentation, ...raw.presentation },
       photo: { ...defaults.photo, ...raw.photo },
-      camera: { ...defaults.camera, ...raw.camera, presets: raw.camera?.presets?.length ? raw.camera.presets : defaults.camera.presets },
+      camera: {
+        ...defaults.camera,
+        ...raw.camera,
+        // alte Standardnamen „Position 1–3“ durch Kanzel / Chor / Alles ersetzen
+        presets: (raw.camera?.presets?.length ? raw.camera.presets : defaults.camera.presets).map((p, i) =>
+          /^Position \d$/.test(p.name) ? { ...p, name: CAMERA_POSITION_NAMES[i] ?? p.name } : p
+        )
+      },
       // Wer die Bühnenansicht schon genutzt hat, behält sie eingeschaltet
       stage: { ...defaults.stage, enabled: raw.stage?.enabled ?? raw.presentation?.stageDisplayId != null, ...raw.stage },
       obsBlocks: Object.fromEntries(

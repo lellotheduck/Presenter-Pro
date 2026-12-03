@@ -101,6 +101,11 @@ function render(): void {
   for (const [ctx, c] of contexts) {
     const cmd = c.action.split('.').pop()
     if (!status) {
+      if (cmd === 'cameraPreset') {
+        const i = Number(c.settings.position || '1') - 1
+        setTitle(ctx, ['Kanzel', 'Chor', 'Alles'][i] ?? '')
+        continue
+      }
       setTitle(ctx, cmd === 'next' || cmd === 'prev' ? 'offline' : '')
       continue
     }
@@ -109,7 +114,7 @@ function render(): void {
     else if (cmd === 'listNextSong') setTitle(ctx, status.list && status.list.songs ? `Lied ${status.list.songIndex + 1}/${status.list.songs}` : '')
     else if (cmd === 'cameraPreset') {
       const i = Number(c.settings.position || '1') - 1
-      const name = status.camera?.presets?.[i] ?? `Position ${i + 1}`
+      const name = status.camera?.presets?.[i] ?? ['Kanzel', 'Chor', 'Alles'][i] ?? `Position ${i + 1}`
       setTitle(ctx, (status.camera?.lastPreset === i ? '● ' : '') + name)
     } else if (cmd === 'cameraLive') setTitle(ctx, status.camera?.live ? 'LIVE' : '')
     else if (cmd === 'photoToggle') setTitle(ctx, status.photo?.visible ? 'AN' : 'AUS')
