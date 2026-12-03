@@ -10,7 +10,7 @@ import { Modal, PromptModal } from '../components/Modal'
 import { BibleModal } from '../components/BibleModal'
 import { SheetPicker } from '../components/SheetPicker'
 
-const ICONS: Record<EventItem['type'], string> = { song: '♪', pptx: '▤', media: '▣', text: '¶', bible: '✝', sheet: '𝄞', scene: '▦', header: '—' }
+const ICONS: Record<EventItem['type'], string> = { song: '♪', media: '▣', text: '¶', bible: '✝', sheet: '𝄞', scene: '▦', header: '—' }
 
 export function ShowView() {
   return (
@@ -35,7 +35,7 @@ function EventPanel() {
   const [missing, setMissing] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
-    const paths = (event?.items ?? []).flatMap((i) => (i.type === 'pptx' || i.type === 'media' ? [i.path] : []))
+    const paths = (event?.items ?? []).flatMap((i) => (i.type === 'media' ? [i.path] : []))
     if (paths.length) void window.api!.filesExist(paths).then(setMissing)
   }, [event?.items])
 
@@ -67,10 +67,6 @@ function EventPanel() {
     if (items[0]) selectItem(items[0].id)
   }
 
-  const addPptx = async (): Promise<void> => {
-    const files = await window.api!.openFiles({ title: 'PowerPoint', extensions: ['pptx', 'ppt', 'odp', 'key', 'pdf'], multi: true })
-    addItems(files.map((path) => ({ id: newId('i'), type: 'pptx', title: baseName(path), notes: '', path })))
-  }
   const addMedia = async (): Promise<void> => {
     const files = await window.api!.openFiles({ title: 'Bild oder Video', extensions: [...IMAGE_EXT, ...VIDEO_EXTS], multi: true })
     addItems(files.map((path) => ({ id: newId('i'), type: 'media', title: baseName(path), notes: '', path, loop: false })))
@@ -134,7 +130,7 @@ function EventPanel() {
                 <span className="item-num">{i + 1}</span>
                 <span className="item-icon">{ICONS[it.type]}</span>
                 <span className="item-title">{it.title}</span>
-                {(it.type === 'pptx' || it.type === 'media') && missing[it.path] === false && <span className="item-warn" title="Datei nicht gefunden">⚠</span>}
+                {it.type === 'media' && missing[it.path] === false && <span className="item-warn" title="Datei nicht gefunden">⚠</span>}
                 {it.notes && <span className="item-note" title={it.notes}>✎</span>}
               </>
             )}
@@ -150,13 +146,12 @@ function EventPanel() {
             </button>
           </div>
         ))}
-        {event && !event.items.length && <p className="empty">Noch leer. Füge unten Lieder, PowerPoints, Bilder oder Texte hinzu.</p>}
+        {event && !event.items.length && <p className="empty">Noch leer. Füge unten Lieder, Bibelstellen, Noten, Bilder oder Texte hinzu.</p>}
         {!event && <p className="empty">Lege mit ＋ ein Ereignis an, z. B. „Gottesdienst“.</p>}
       </div>
 
       <div className="add-grid">
         <button onClick={() => setPicker(true)}>♪ Lied</button>
-        <button onClick={() => void addPptx()}>▤ PowerPoint</button>
         <button onClick={() => void addMedia()}>▣ Bild/Video</button>
         <button onClick={() => setSheetAdd(true)}>𝄞 Noten</button>
         <button onClick={() => setBibleAdd(true)}>✝ Bibel</button>
@@ -217,9 +212,9 @@ function formatDate(d: string): string {
 
 function SlidesPanel() {
   const store = useStore()
-  const { scenes, live, goLive, updateEvent, pptxBusy, activeSceneId } = store
+  const { scenes, live, goLive, updateEvent, busy: busyMap, activeSceneId } = store
   const item = selectedItem(store)
-  const slides = useMemo(() => store.slidesFor(item), [item, store.songs, store.pptx])
+  const slides = useMemo(() => store.slidesFor(item), [item, store.songs, store.sheets, store.sheetPages])
   const [edit, setEdit] = useState(false)
   const scene = scenes.find((s) => s.id === (item?.sceneId ?? activeSceneId)) ?? scenes[0]
 
@@ -230,8 +225,7 @@ function SlidesPanel() {
 
   if (!item) return <section className="panel slides-panel"><p className="empty center">Wähle links ein Element aus dem Ablauf.</p></section>
 
-  const busy = item.type === 'pptx' ? pptxBusy.get(item.path) : item.type === 'sheet' ? pptxBusy.get(item.id) : undefined
-  const pptxError = item.type === 'pptx' ? store.pptx.get(item.path)?.error : undefined
+  const busy = busyMap.get(item.id)
 
   return (
     <section className="panel slides-panel">
@@ -246,12 +240,6 @@ function SlidesPanel() {
             ))}
           </select>
         </label>
-        {item.type === 'pptx' && (
-          <>
-            <button className="small" onClick={() => void store.ensureItemLoaded(item, true)} title="Folien neu aus der Original-Datei erzeugen">↻ Aktualisieren</button>
-            <button className="small" onClick={() => void window.api!.openInPowerPoint(item.path)} title={item.path}>In PowerPoint öffnen</button>
-          </>
-        )}
         {item.type === 'media' && (
           <label className="inline"><input type="checkbox" checked={item.loop} onChange={(e) => patchItem({ loop: e.target.checked })} /> Schleife</label>
         )}
@@ -271,11 +259,10 @@ function SlidesPanel() {
         {item.type === 'sheet' && <button className="small" onClick={() => { sessionStorage.setItem('editSheet', item.bookId); useStore.setState({ view: 'sheets' }) }}>Notenzeilen bearbeiten</button>}
         {item.type === 'bible' && <button className="small" onClick={() => setEdit(true)}>Bibelstelle bearbeiten</button>}
       </div>
-      {(item.type === 'pptx' || item.type === 'media') && <div className="path-line" title={item.path} onClick={() => void window.api!.showItem(item.path)}>🔗 {item.path}</div>}
+      {item.type === 'media' && <div className="path-line" title={item.path} onClick={() => void window.api!.showItem(item.path)}>🔗 {item.path}</div>}
 
       <div className="slide-grid">
         {busy && <div className="busy">⏳ {busy}</div>}
-        {pptxError && <div className="error-box">{pptxError}</div>}
         {item.type === 'song' && !slides.length && <div className="error-box">Lied nicht gefunden oder ohne Text.</div>}
         {slides.map((s, i) => (
           <SlideThumb key={s.id} slide={s} scene={scene} index={i} live={live?.itemId === item.id && live.index === i} onClick={() => goLive(item.id, i)} />

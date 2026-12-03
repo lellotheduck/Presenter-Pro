@@ -1,12 +1,11 @@
 // Zentraler Zustand des Steuerfensters inkl. Live-Steuerung.
 import { create } from 'zustand'
 import type {
-  Setlist, SetlistSummary, EventItem, EventSummary, LiveFrame, PptxInfo, RawFrame, RemoteCommand, Scene, Settings, SheetBook, SheetSongSummary, ShowEvent,
+  Setlist, SetlistSummary, EventItem, EventSummary, LiveFrame, RawFrame, RemoteCommand, Scene, Settings, SheetBook, SheetSongSummary, ShowEvent,
   Slide, Song, SongSummary, StageInfo
 } from '@shared/types'
 import { itemSlides, slideText, songSlides } from '@shared/slides'
 import { defaultScenes } from '@shared/defaults'
-import { loadPptxSlides } from './lib/pptxRender'
 import { ensureSheetPages } from './lib/sheetRender'
 import { takePhoto } from './lib/camera'
 import { setPhotoState } from './lib/photo'
@@ -23,8 +22,8 @@ interface State {
   eventsList: EventSummary[]
   scenes: Scene[]
   songs: Map<string, Song>
-  pptx: Map<string, PptxInfo>
-  pptxBusy: Map<string, string>
+  /** Ladeanzeige je Element (z. B. Noten werden vorbereitet) */
+  busy: Map<string, string>
   sheets: Map<string, SheetBook>
   sheetPages: Map<string, Record<number, string>>
   sheetSongs: SheetSongSummary[]
@@ -86,8 +85,7 @@ export const useStore = create<State>((set, get) => ({
   eventsList: [],
   scenes: [],
   songs: new Map(),
-  pptx: new Map(),
-  pptxBusy: new Map(),
+  busy: new Map(),
   sheets: new Map(),
   sheetPages: new Map(),
   sheetSongs: [],
@@ -130,18 +128,11 @@ export const useStore = create<State>((set, get) => ({
     api.onCommand((c) => get().command(c))
     void api.getPhoto().then(setPhotoState)
     api.onPhoto(setPhotoState)
+    api.onCameraError((e) => get().notify(`Kamera: ${e}`, 'error'))
     api.onLiveFrame((f) => set({ liveFrame: f }))
     api.onPresentationChanged((p) => set({ presenting: p }))
     api.onLibraryChanged(() => void get().refreshLibrary())
     api.onSyncResult((r) => !r.ok && get().notify(`Nextcloud: ${r.message}`, 'error'))
-    api.onPptxChanged((path) => {
-      const ev = get().event
-      const item = ev?.items.find((i) => i.type === 'pptx' && i.path === path)
-      if (item) {
-        get().notify('PowerPoint wurde geändert – Folien werden aktualisiert …')
-        void get().ensureItemLoaded(item, true)
-      }
-    })
     get().pushLive()
     const lastList = localStorage.getItem('lastSetlist')
     if (lastList && get().setlists.some((x) => x.id === lastList)) await get().openSetlist(lastList)
@@ -218,17 +209,17 @@ export const useStore = create<State>((set, get) => ({
       const pages = [...new Set(songSystems(book, item.songId).map((x) => x.page))]
       const have = get().sheetPages.get(book.id) ?? {}
       if (pages.every((p) => have[p])) return
-      set((s) => ({ pptxBusy: new Map(s.pptxBusy).set(item.id, 'Noten werden vorbereitet …') }))
+      set((s) => ({ busy: new Map(s.busy).set(item.id, 'Noten werden vorbereitet …') }))
       try {
-        const got = await ensureSheetPages(book.id, pages, (msg) => set((s) => ({ pptxBusy: new Map(s.pptxBusy).set(item.id, msg) })))
+        const got = await ensureSheetPages(book.id, pages, (msg) => set((s) => ({ busy: new Map(s.busy).set(item.id, msg) })))
         set((s) => ({ sheetPages: new Map(s.sheetPages).set(book!.id, { ...(s.sheetPages.get(book!.id) ?? {}), ...got }) }))
       } catch (e) {
         get().notify(`Noten: ${(e as Error).message}`, 'error')
       } finally {
         set((s) => {
-          const m = new Map(s.pptxBusy)
+          const m = new Map(s.busy)
           m.delete(item.id)
-          return { pptxBusy: m }
+          return { busy: m }
         })
         if (get().live?.itemId === item.id) get().pushLive()
       }
@@ -238,31 +229,12 @@ export const useStore = create<State>((set, get) => ({
       const song = await api.getSong(item.songId)
       if (song) set((s) => ({ songs: new Map(s.songs).set(song.id, song) }))
     }
-    if (item.type === 'pptx' && (force || !get().pptx.has(item.path))) {
-      if (get().pptxBusy.has(item.path) && !force) return
-      set((s) => ({ pptxBusy: new Map(s.pptxBusy).set(item.path, 'Lade …') }))
-      try {
-        const info = await loadPptxSlides(item.path, force, (msg) =>
-          set((s) => ({ pptxBusy: new Map(s.pptxBusy).set(item.path, msg) }))
-        )
-        set((s) => ({ pptx: new Map(s.pptx).set(item.path, info) }))
-        if (info.error) get().notify(info.error, 'error')
-      } catch (e) {
-        get().notify(`PowerPoint: ${(e as Error).message}`, 'error')
-      } finally {
-        set((s) => {
-          const m = new Map(s.pptxBusy)
-          m.delete(item.path)
-          return { pptxBusy: m }
-        })
-        if (get().live?.itemId === item.id) get().pushLive()
-      }
-    }
+
   },
 
   slidesFor(item) {
     if (!item) return []
-    return itemSlides(item, { songs: get().songs, pptx: get().pptx, sheets: get().sheets, sheetPages: get().sheetPages })
+    return itemSlides(item, { songs: get().songs, sheets: get().sheets, sheetPages: get().sheetPages })
   },
 
   goLive(itemId, index) {

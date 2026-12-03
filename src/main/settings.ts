@@ -25,6 +25,7 @@ export function getSettings(): Settings {
       shortcuts: { ...defaults.shortcuts, ...raw.shortcuts },
       presentation: { ...defaults.presentation, ...raw.presentation },
       photo: { ...defaults.photo, ...raw.photo },
+      camera: { ...defaults.camera, ...raw.camera, presets: raw.camera?.presets?.length ? raw.camera.presets : defaults.camera.presets },
       // Wer die Bühnenansicht schon genutzt hat, behält sie eingeschaltet
       stage: { ...defaults.stage, enabled: raw.stage?.enabled ?? raw.presentation?.stageDisplayId != null, ...raw.stage },
       obsBlocks: Object.fromEntries(
@@ -38,6 +39,7 @@ export function getSettings(): Settings {
     current = defaults
   }
   current.webdav.hasPassword = existsSync(secretFile())
+  current.camera.hasPassword = existsSync(join(app.getPath('userData'), 'camera.secret'))
   return current
 }
 
@@ -56,6 +58,21 @@ export function setWebdavPassword(password: string): void {
     : Buffer.from(password, 'utf8')
   writeFileSync(secretFile(), data, { mode: 0o600 })
   saveSettings({ webdav: { ...getSettings().webdav, hasPassword: true } })
+}
+
+const cameraSecret = (): string => join(app.getPath('userData'), 'camera.secret')
+export function setCameraPassword(password: string): void {
+  const data = safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(password) : Buffer.from(password, 'utf8')
+  writeFileSync(cameraSecret(), data, { mode: 0o600 })
+  saveSettings({ camera: { ...getSettings().camera, hasPassword: !!password } })
+}
+export function getCameraPassword(): string {
+  try {
+    const data = readFileSync(cameraSecret())
+    return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(data) : data.toString('utf8')
+  } catch {
+    return ''
+  }
 }
 
 export function getWebdavPassword(): string {

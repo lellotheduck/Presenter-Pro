@@ -4,7 +4,7 @@ import os
 OUT = os.path.join(os.path.dirname(__file__), 'com.presenterpro.remote.sdPlugin', 'imgs')
 ICONS = {
   'next': ('▶', '#2a6fd6'), 'prev': ('◀', '#2a6fd6'), 'nextItem': ('⏭', '#3a4a66'), 'prevItem': ('⏮', '#3a4a66'),
-  'black': ('■', '#7a1f22'), 'clear': ('T', '#7a5410'), 'clearAll': ('✕', '#444a55'), 'scene': ('▦', '#5a3f8a'), 'countdown': ('⏱', '#8a5a10'), 'listNext': ('♫▶', '#1f7a5a'), 'listPrev': ('◀♫', '#1f7a5a'), 'listNextSong': ('♫⏭', '#16503c'), 'listPrevSong': ('⏮♫', '#16503c'), 'listClear': ('♫T', '#7a5410'), 'photo': ('◉', '#1d5f8a'), 'photoToggle': ('◉/', '#3a4a66'),
+  'black': ('■', '#7a1f22'), 'clear': ('T', '#7a5410'), 'clearAll': ('✕', '#444a55'), 'scene': ('▦', '#5a3f8a'), 'countdown': ('⏱', '#8a5a10'), 'listNext': ('♫▶', '#1f7a5a'), 'listPrev': ('◀♫', '#1f7a5a'), 'listNextSong': ('♫⏭', '#16503c'), 'listPrevSong': ('⏮♫', '#16503c'), 'listClear': ('♫T', '#7a5410'), 'photo': ('◉', '#8a1d22'), 'cameraPreset': ('⌖', '#1d5f8a'), 'cameraLive': ('👁', '#3a4a66'), 'photoToggle': ('◉/', '#3a4a66'),
   'plugin': ('P', '#2a6fd6'), 'category': ('P', '#2a6fd6'),
 }
 FONTS = ['/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/System/Library/Fonts/Supplemental/Arial Unicode.ttf']

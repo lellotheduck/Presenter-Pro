@@ -3,14 +3,15 @@ import { existsSync, mkdirSync, statSync, watch, writeFileSync, type FSWatcher }
 import { join } from 'node:path'
 import type { DisplayInfo, PresentationConfig, RemoteCommand, Settings, SongImportOptions, StageInfo } from '@shared/types'
 import * as lib from './library'
-import { getSettings, saveSettings, setWebdavPassword } from './settings'
-import { availableConverters, closeWatchers, findLibreOffice, hasKeynote, hasPowerPoint, loadPptx, POWERPOINT_APP, saveRenderedSlides } from './pptx'
+import { getSettings, saveSettings, setCameraPassword, setWebdavPassword } from './settings'
 import { execFile } from 'node:child_process'
 import { baseUrl, mediaUrl, serverInfo, startServer, stopServer } from './server'
-import { addCountdown, getCountdown, getPhoto, refreshCountdown, refreshPhoto, setListFrame, setPhoto, setFrame, setPresenting, setStage, startCountdown, stopCountdown, type RawFrame } from './live'
+import { addCountdown, getCountdown, getPhoto, refreshCountdown, refreshPhoto, setCameraStatus, setListFrame, setPhoto, setFrame, setPresenting, setStage, startCountdown, stopCountdown, type RawFrame } from './live'
 import { importBibles, listBibles, lookup } from './bible'
 import * as sheets from './sheets'
 import * as photos from './photos'
+import * as cam from './camera'
+import { setCameraHandler } from './server'
 import { ndiStatus, stopNdi, updateNdi } from './ndi'
 import { setObs, setScenes } from './live'
 import { syncNow, testConnection } from './webdav'
@@ -141,6 +142,9 @@ function sendCommand(cmd: RemoteCommand): void {
     mainWindow?.webContents.send('countdown:changed', getCountdown())
     return
   }
+  if (cmd === 'photo') return void cam.capturePhoto().then((r) => !r.ok && broadcastAll('camera:error', r.error))
+  if (cmd === 'cameraLive') return cam.toggleLive()
+  if (typeof cmd === 'object' && cmd.type === 'cameraPreset') return void cam.gotoPosition(cmd.index).then((r) => !r.ok && broadcastAll('camera:error', r.error))
   if (typeof cmd === 'object' && cmd.type === 'photoVisible') {
     const cur = getPhoto()
     const st = setPhoto({ visible: cmd.value === 'toggle' ? !cur.visible : cmd.value })
@@ -150,13 +154,24 @@ function sendCommand(cmd: RemoteCommand): void {
   mainWindow?.webContents.send('remote:command', cmd)
 }
 
+function broadcastAll(channel: string, payload: unknown): void {
+  for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send(channel, payload)
+}
+
+function loadRendererInto(win: BrowserWindow, hash: string): void {
+  if (isDev) void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}#/${hash}`)
+  else void win.loadFile(join(rendererDir, 'index.html'), { hash: `/${hash}` })
+}
+
 function registerShortcuts(): string[] {
   globalShortcut.unregisterAll()
   const s = getSettings()
   if (!s.shortcutsEnabled) return []
   const failed: string[] = []
+  // Nur die Präsentations-Befehle – die Kamera wird bewusst nicht per Tastenkürzel gesteuert
+  const allowed = ['next', 'prev', 'nextItem', 'prevItem', 'black', 'clear', 'clearAll']
   for (const [cmd, acc] of Object.entries(s.shortcuts)) {
-    if (!acc) continue
+    if (!acc || !allowed.includes(cmd)) continue
     try {
       if (!globalShortcut.register(acc, () => sendCommand(cmd as RemoteCommand))) failed.push(acc)
     } catch {
@@ -245,6 +260,10 @@ function registerIpc(): void {
     if (patch.shortcuts || patch.shortcutsEnabled !== undefined) shortcutErrors = registerShortcuts()
     if (patch.countdown) refreshCountdown()
     if (patch.photo) refreshPhoto()
+    if (patch.camera) {
+      setCameraStatus(cam.cameraState())
+      broadcastAll('camera:state', cam.cameraState())
+    }
     let ndiError = ''
     if (patch.obsBlocks || patch.audioOutput !== undefined || patch.ndiLibPath !== undefined) {
       broadcastObs()
@@ -259,6 +278,14 @@ function registerIpc(): void {
     return { settings: s, shortcutErrors, ndiError }
   })
   handle('settings:setWebdavPassword', (pw: string) => setWebdavPassword(pw))
+
+  handle('camera:preset', (i: number) => cam.gotoPosition(i))
+  handle('camera:photo', () => cam.capturePhoto())
+  handle('camera:live', (on?: boolean) => cam.toggleLive(on))
+  handle('camera:mini', (open?: boolean) => cam.toggleMiniWindow(open))
+  handle('camera:test', () => cam.testCamera())
+  handle('camera:state', () => cam.cameraState())
+  handle('settings:setCameraPassword', (pw: string) => setCameraPassword(pw))
 
   handle('photo:save', (bytes: Uint8Array, send: boolean) => {
     const info = photos.savePhoto(bytes)
@@ -372,15 +399,6 @@ function registerIpc(): void {
   handle('shell:openPath', (p: string) => shell.openPath(p))
   handle('shell:openExternal', (url: string) => shell.openExternal(url))
 
-  handle('pptx:load', (path: string, force?: boolean) => loadPptx(path, force))
-  handle('pptx:save', (path: string, mtimeMs: number, notes: string[], pngs: Uint8Array[]) =>
-    saveRenderedSlides(path, mtimeMs, notes, pngs)
-  )
-  handle('pptx:tools', () => ({ libreOffice: findLibreOffice(), keynote: hasKeynote(), powerpoint: hasPowerPoint(), order: availableConverters() }))
-  handle('pptx:openInPowerPoint', (p: string) =>
-    process.platform === 'darwin' && hasPowerPoint() ? new Promise<void>((r) => execFile('/usr/bin/open', ['-a', POWERPOINT_APP, p], () => r())) : shell.openPath(p)
-  )
-
   handle('media:urls', (paths: string[]) => ({
     base: baseUrl(),
     urls: Object.fromEntries(paths.map((p) => [p, mediaUrl(p)]))
@@ -491,11 +509,23 @@ if (!app.requestSingleInstanceLock()) {
     buildMenu()
     registerIpc()
     await launchServer()
+    cam.initCamera({
+      preload,
+      loadRenderer: loadRendererInto,
+      baseUrl,
+      mediaUrl,
+      forwardPhoto: () => mainWindow?.webContents.send('remote:command', 'photo'),
+      broadcast: broadcastAll,
+      statusChanged: () => setCameraStatus(cam.cameraState())
+    })
+    setCameraHandler(cam.handleCameraHttp)
+    setCameraStatus(cam.cameraState())
     broadcastScenes()
     broadcastObs()
     const ndiErr = applyNdi()
     if (ndiErr) console.warn('NDI:', ndiErr)
     createMainWindow()
+    if (getSettings().camera.openOnStart) cam.toggleMiniWindow(true)
     registerShortcuts()
     watchLibrary()
     scheduleSync()
@@ -512,8 +542,8 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.on('will-quit', () => {
+    cam.closeCameraWindows()
     globalShortcut.unregisterAll()
-    closeWatchers()
     void stopServer()
   })
   app.on('window-all-closed', () => app.quit())

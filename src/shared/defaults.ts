@@ -140,8 +140,6 @@ export function defaultSettings(libraryPath: string): Settings {
     libraryPath,
     storageMode: 'folder',
     webdav: { url: '', username: '', remotePath: '/PresenterPro', hasPassword: false, autoSync: true },
-    libreOfficePath: '',
-    pptxConverter: 'auto',
     serverPort: 5055,
     allowNetwork: false,
     shortcutsEnabled: true,
@@ -152,11 +150,26 @@ export function defaultSettings(libraryPath: string): Settings {
       prevItem: 'Control+Alt+Up',
       black: 'Control+Alt+B',
       clear: 'Control+Alt+C',
-      clearAll: 'Control+Alt+X',
-      photo: 'Control+Alt+F'
+      clearAll: 'Control+Alt+X'
     },
     presentation: { outputDisplayId: null, stageDisplayId: null },
     stage: { enabled: false, mode: 'window' },
+    camera: {
+      source: 'ip',
+      host: '',
+      port: 80,
+      protocol: 'onvif',
+      username: 'admin',
+      hasPassword: false,
+      presets: [
+        { name: 'Position 1', number: 1, url: '' },
+        { name: 'Position 2', number: 2, url: '' },
+        { name: 'Position 3', number: 3, url: '' }
+      ],
+      snapshotUrl: '',
+      liveUrl: '',
+      openOnStart: false
+    },
     photo: { camera: '', width: 3840, height: 1920, countdown: 0, autoSend: true, display: 'contain', panSeconds: 60, keepOpen: false },
     mode: 'standalone',
     obsTarget: 'local',

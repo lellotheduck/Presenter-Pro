@@ -50,6 +50,10 @@ let currentPort = 0
 let rendererDir = ''
 let devUrl = ''
 let commandHandler: (c: RemoteCommand) => void = () => {}
+let cameraHandler: ((req: IncomingMessage, res: ServerResponse, path: string) => Promise<boolean>) | null = null
+export function setCameraHandler(h: typeof cameraHandler): void {
+  cameraHandler = h
+}
 
 /** Gibt den (relativen) Pfad zurück, unter dem die Datei ausgeliefert wird. Nur registrierte Dateien sind abrufbar. */
 export function mediaUrl(path: string): string {
@@ -79,6 +83,18 @@ function parseCommand(path: string, query: URLSearchParams): RemoteCommand | nul
   if (cmd === 'goto' || cmd === 'slide') return { type: 'goto', index: Math.max(0, parseInt(value, 10) - 1) }
   if (cmd === 'item') return { type: 'item', index: Math.max(0, parseInt(value, 10) - 1) }
   if (cmd === 'scene') return { type: 'scene', name: decodeURIComponent(value) }
+  if (cmd === 'kamera') {
+    // /api/kamera/position/1 · /api/kamera/live · /api/kamera/foto
+    const parts = path.split('/').filter(Boolean)
+    const a = (parts[1] ?? '').toLowerCase()
+    if (a === 'position' || a === 'preset') {
+      const n = parseInt(parts[2] ?? query.get('value') ?? '', 10)
+      if (n >= 1) return { type: 'cameraPreset', index: n - 1 }
+    }
+    if (a === 'live') return 'cameraLive'
+    if (a === 'foto' || a === 'photo') return 'photo'
+    return null
+  }
   if (cmd === 'foto') {
     // /api/foto · /api/foto/aufnehmen · /ein · /aus · /umschalten
     const a = (arg ?? 'aufnehmen').toLowerCase()
@@ -159,6 +175,11 @@ function handle(req: IncomingMessage, res: ServerResponse): void {
     return void res.end()
   }
 
+  if (p.startsWith('/camera/') && cameraHandler) {
+    void cameraHandler(req, res, p)
+    return
+  }
+
   if (p.startsWith('/media/')) {
     const token = p.split('/')[2]
     const file = mediaTokens.get(token)
@@ -184,7 +205,7 @@ function handle(req: IncomingMessage, res: ServerResponse): void {
     req.url = url.pathname + url.search
     return handle(req, res)
   }
-  const page = /^\/(output|stage|countdown|photo)\/?$/.exec(p)?.[1]
+  const page = /^\/(output|stage|countdown|photo|camera-live)\/?$/.exec(p)?.[1]
   if (page) {
     const qs = url.search ? url.search.slice(1) : ''
     const hash = `#/${page}${qs ? '?' + qs : ''}`
@@ -219,7 +240,7 @@ code{background:#262a33;padding:2px 6px;border-radius:4px}a{color:#7aa7ff}</styl
 <p>Ausgabe: <a href="/output">${b}/output</a><br>Transparent (z. B. Bauchbinde): <code>${b}/output?transparent=1</code><br>Countdown (eigene Quelle): <a href="/countdown">${b}/countdown</a> · transparent: <code>${b}/countdown?transparent=1</code><br>Bühnenansicht mit Notizen: <a href="/stage">${b}/stage</a></p>
 <h2>Fernsteuerung (Stream Deck / Companion)</h2>
 <p>${['next', 'prev', 'nextItem', 'prevItem', 'clear', 'black', 'clearAll', 'goto/3', 'item/2', 'scene/Vollbild', 'status']
-    .concat(['foto/aufnehmen', 'foto/ein', 'foto/aus', 'liste/weiter', 'liste/zurueck', 'liste/naechstes-lied', 'liste/voriges-lied', 'liste/lied/1', 'liste/aus', 'countdown/start/5', 'countdown/until/10:00', 'countdown/stop'])
+    .concat(['kamera/position/1', 'kamera/position/2', 'kamera/position/3', 'kamera/live', 'foto/aufnehmen', 'foto/ein', 'foto/aus', 'liste/weiter', 'liste/zurueck', 'liste/naechstes-lied', 'liste/voriges-lied', 'liste/lied/1', 'liste/aus', 'countdown/start/5', 'countdown/until/10:00', 'countdown/stop'])
     .map((c) => `<code>${b}/api/${c}</code>`)
     .join('<br>')}</p>`
 }

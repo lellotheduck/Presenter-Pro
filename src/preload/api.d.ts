@@ -1,22 +1,29 @@
 import type {
-  PhotoInfo, PhotoState, Setlist, SetlistSummary, BibleInfo, BibleLookup, SheetBook, SheetSongSummary, CountdownState, DisplayInfo, EventSummary, LiveFrame, PptxInfo, PresentationConfig, RemoteCommand, Scene,
+  PhotoInfo, PhotoState, Setlist, SetlistSummary, BibleInfo, BibleLookup, SheetBook, SheetSongSummary, CountdownState, DisplayInfo, EventSummary, LiveFrame, PresentationConfig, RemoteCommand, Scene,
   RawFrame, ServerInfo, Settings, SongImportOptions, ShowEvent, Song, SongSummary, StageInfo, SyncResult
 } from '../shared/types'
 
-export type PptxLoadResult =
-  | { status: 'ready'; info: PptxInfo }
-  | { status: 'render'; pdfPath: string; mtimeMs: number; notes: string[]; notesAll: string[] }
-  | { status: 'error'; error: string }
-
 type Off = () => void
 
-export interface PptxTools { libreOffice: string | null; keynote: boolean; powerpoint: boolean; order: ('powerpoint' | 'keynote' | 'libreoffice')[] }
+export interface CamResult { ok: boolean; error?: string; message?: string }
+export interface CameraState { lastPreset: number; live: boolean; mini: boolean; presets: string[]; source: string }
+
 
 export interface Api {
   platform: string
   getSettings(): Promise<Settings>
   saveSettings(patch: Partial<Settings>): Promise<{ settings: Settings; shortcutErrors: string[]; ndiError: string }>
   setWebdavPassword(pw: string): Promise<void>
+  cameraPreset(i: number): Promise<CamResult>
+  cameraPhoto(): Promise<CamResult>
+  cameraLive(on?: boolean): Promise<void>
+  cameraMini(open?: boolean): Promise<void>
+  cameraTest(): Promise<CamResult & { presets?: string[] }>
+  cameraState(): Promise<CameraState>
+  setCameraPassword(pw: string): Promise<void>
+  onCameraState(fn: (s: CameraState) => void): Off
+  onCameraError(fn: (e: string) => void): Off
+  onPhotoTaken(fn: (p: PhotoInfo) => void): Off
   savePhoto(bytes: Uint8Array, send: boolean): Promise<PhotoInfo>
   listPhotos(): Promise<PhotoInfo[]>
   getPhoto(): Promise<PhotoState>
@@ -53,10 +60,6 @@ export interface Api {
   showItem(p: string): Promise<void>
   openPath(p: string): Promise<string>
   openExternal(url: string): Promise<void>
-  loadPptx(path: string, force?: boolean): Promise<PptxLoadResult>
-  savePptx(path: string, mtimeMs: number, notes: string[], pngs: Uint8Array[]): Promise<PptxInfo>
-  pptxTools(): Promise<PptxTools>
-  openInPowerPoint(path: string): Promise<void>
   mediaUrls(paths: string[]): Promise<{ base: string; urls: Record<string, string> }>
   askCamera(): Promise<boolean>
   setLive(raw: RawFrame, stage: StageInfo): Promise<LiveFrame>
@@ -86,7 +89,6 @@ export interface Api {
   onLiveFrame(fn: (f: LiveFrame) => void): Off
   onPresentationChanged(fn: (s: { output: boolean; stage: boolean }) => void): Off
   onDisplaysChanged(fn: (d: DisplayInfo[]) => void): Off
-  onPptxChanged(fn: (path: string) => void): Off
   onLibraryChanged(fn: () => void): Off
   onSyncResult(fn: (r: SyncResult) => void): Off
 }

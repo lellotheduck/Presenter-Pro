@@ -11,7 +11,7 @@ export const BLOCKS: BlockDef[] = [
   { id: 'liederliste', label: 'Liederliste', types: null, hint: 'Eigene Liederliste – läuft unabhängig vom Ablauf' },
   { id: 'bibel', label: 'Bibelstelle', types: ['bible'], hint: 'Nur Bibelstellen (Verstext + Stelle)' },
   { id: 'noten', label: 'Noten', types: ['sheet'], hint: 'Nur Noten' },
-  { id: 'folien', label: 'Folien & Medien', types: ['pptx', 'media'], hint: 'PowerPoint, Bilder, Videos' },
+  { id: 'folien', label: 'Bilder & Videos', types: ['media'], hint: 'Bilder und Videos aus dem Ablauf' },
   { id: 'text', label: 'Textfolien', types: ['text'], hint: 'Eigene Textfolien' },
   { id: 'countdown', label: 'Countdown', types: null, hint: 'Nur der Countdown' },
   { id: 'foto', label: 'Kamera-Foto', types: null, hint: 'Zuletzt aufgenommenes Foto (z. B. 360°-Kamera)' }

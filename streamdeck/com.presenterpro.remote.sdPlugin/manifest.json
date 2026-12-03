@@ -4,7 +4,7 @@
   "Name": "Presenter-Pro",
   "Author": "Presenter-Pro",
   "Description": "Steuert Presenter-Pro: Folien weiter/zurück, Schwarzbild, Szenen – auch wenn ein anderes Programm im Vordergrund ist.",
-  "Version": "0.4.0.0",
+  "Version": "0.5.0.0",
   "SDKVersion": 2,
   "CodePath": "bin/plugin.js",
   "Icon": "imgs/plugin",
@@ -268,7 +268,7 @@
     },
     {
       "UUID": "com.presenterpro.remote.photo",
-      "Name": "Foto aufnehmen",
+      "Name": "Foto aufnehmen → OBS",
       "Tooltip": "Kamera-Foto aufnehmen und senden",
       "Icon": "imgs/photo",
       "States": [
@@ -291,6 +291,40 @@
       "States": [
         {
           "Image": "imgs/photoToggle_key",
+          "TitleAlignment": "bottom",
+          "FontSize": "11"
+        }
+      ],
+      "PropertyInspectorPath": "pi/index.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "com.presenterpro.remote.cameraPreset",
+      "Name": "Kamera-Position",
+      "Tooltip": "Kamera in Position 1, 2 oder 3 fahren (in den Tasten-Einstellungen wählen)",
+      "Icon": "imgs/cameraPreset",
+      "States": [
+        {
+          "Image": "imgs/cameraPreset_key",
+          "TitleAlignment": "bottom",
+          "FontSize": "11"
+        }
+      ],
+      "PropertyInspectorPath": "pi/index.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "com.presenterpro.remote.cameraLive",
+      "Name": "Kamera Live-Kontrolle",
+      "Tooltip": "Live-Bild der Kamera im Vollbild an/aus",
+      "Icon": "imgs/cameraLive",
+      "States": [
+        {
+          "Image": "imgs/cameraLive_key",
           "TitleAlignment": "bottom",
           "FontSize": "11"
         }

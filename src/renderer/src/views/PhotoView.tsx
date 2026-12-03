@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { PhotoConfig, PhotoInfo, ServerInfo } from '@shared/types'
+import type { CameraConfig, CameraProtocol, PhotoConfig, PhotoInfo, ServerInfo } from '@shared/types'
 import type { BlockConfig } from '@shared/obs'
 import { useStore } from '../store'
 import { cameraResolution, closeCamera, listCameras, onStream, openCamera, setPreviewActive } from '../lib/camera'
@@ -12,6 +12,13 @@ import { ensureBase, getBase } from '../lib/media'
 export function PhotoView() {
   const { settings, notify, capturePhoto, photoBusy, photoCountdown, scenes, setScene, activeSceneId } = useStore()
   const cfg = settings!.photo
+  const cam = settings!.camera
+  const isIp = cam.source === 'ip'
+  const [camPw, setCamPw] = useState('')
+  const [camDraft, setCamDraft] = useState<CameraConfig>(cam)
+  const [testMsg, setTestMsg] = useState<{ text: string; ok: boolean; presets?: string[] } | null>(null)
+  const [camState, setCamState] = useState<{ lastPreset: number } | null>(null)
+  const [snapTick, setSnapTick] = useState(0)
   const photo = usePhotoState()
   const [cams, setCams] = useState<MediaDeviceInfo[]>([])
   const [preview, setPreview] = useState(false)
@@ -38,6 +45,9 @@ export function PhotoView() {
     void listCameras().then(setCams).catch(() => {})
     const onTaken = (): void => void reload()
     window.addEventListener('photo-taken', onTaken)
+    const offTaken = window.api!.onPhotoTaken(() => void reload())
+    const offCam = window.api!.onCameraState((st) => setCamState(st))
+    void window.api!.cameraState().then(setCamState)
     const offMedia = onMediaChange(() => bump((x) => x + 1))
     const offStream = onStream((s) => {
       if (videoRef.current) videoRef.current.srcObject = s
@@ -45,6 +55,8 @@ export function PhotoView() {
     })
     return () => {
       window.removeEventListener('photo-taken', onTaken)
+      offTaken()
+      offCam()
       offMedia()
       offStream()
       setPreviewActive(false)
@@ -57,7 +69,49 @@ export function PhotoView() {
     useStore.setState({ settings: r.settings })
   }
 
+  const saveCam = async (patch: Partial<CameraConfig>): Promise<void> => {
+    const camera = { ...camDraft, ...patch }
+    setCamDraft(camera)
+    const r = await window.api!.saveSettings({ camera })
+    useStore.setState({ settings: r.settings })
+  }
+  const PROTOCOL_PORTS: Record<CameraProtocol, number> = { onvif: 80, 'visca-udp': 52381, 'visca-tcp': 5678, http: 80 }
+
+  const shoot = async (): Promise<void> => {
+    const r = await window.api!.cameraPhoto()
+    if (!r.ok) notify(`Kamera: ${r.error}`, 'error')
+    else if (isIp) notify(`📸 ${r.message}`)
+  }
+  const goto = async (i: number): Promise<void> => {
+    const r = await window.api!.cameraPreset(i)
+    if (!r.ok) notify(`Kamera: ${r.error}`, 'error')
+  }
+
+  // Vorschau der Netzwerk-Kamera: fortlaufende Standbilder
+  useEffect(() => {
+    if (!preview || !isIp) return
+    let stop = false
+    const loop = (): void => {
+      if (stop) return
+      const img = new Image()
+      img.onload = img.onerror = () => {
+        if (stop) return
+        setSnapTick(Date.now())
+        setTimeout(loop, 400)
+      }
+      img.src = `${getBase()}/camera/snapshot?t=${Date.now()}`
+    }
+    loop()
+    return () => {
+      stop = true
+    }
+  }, [preview, isIp])
+
   const togglePreview = async (on: boolean): Promise<void> => {
+    if (isIp) {
+      setPreview(on)
+      return
+    }
     setPreview(on)
     setPreviewActive(on)
     try {
@@ -92,9 +146,10 @@ export function PhotoView() {
       <section className="panel ph-main">
         <div className="ph-top">
           <div className="ph-box">
-            <div className="box-title">Kamera {res && <span className="muted">· {res}</span>}</div>
+            <div className="box-title">Kamera {!isIp && res && <span className="muted">· {res}</span>}</div>
             <div className="ph-screen">
-              <video ref={videoRef} autoPlay muted playsInline style={{ display: preview ? 'block' : 'none' }} />
+              <video ref={videoRef} autoPlay muted playsInline style={{ display: preview && !isIp ? 'block' : 'none' }} />
+              {preview && isIp && snapTick > 0 && <img className="ph-snap" src={`${getBase()}/camera/snapshot?t=${snapTick}`} />}
               {!preview && <div className="ph-empty">Vorschau aus</div>}
               {photoCountdown > 0 && <div className="ph-count">{photoCountdown}</div>}
             </div>
@@ -115,12 +170,25 @@ export function PhotoView() {
           </div>
         </div>
 
-        <button className="ph-shoot primary" disabled={photoBusy} onClick={() => void capturePhoto()}>
-          {photoBusy ? (photoCountdown > 0 ? `📸 ${photoCountdown} …` : '📸 Nehme auf …') : '📸 Foto aufnehmen'}
-        </button>
+        {isIp && (
+          <div className="ph-presets">
+            {cam.presets.map((p, i) => (
+              <button key={i} className={camState?.lastPreset === i ? 'active' : ''} onClick={() => void goto(i)}>
+                <span className="cam-num">{i + 1}</span> {p.name}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="row gap">
+          <button className="ph-shoot grow" disabled={photoBusy} onClick={() => void shoot()}>
+            {photoBusy ? (photoCountdown > 0 ? `📸 ${photoCountdown} …` : '📸 Nehme auf …') : '📸 Foto aufnehmen → OBS'}
+          </button>
+          <button className="ph-side-btn" onClick={() => void window.api!.cameraLive()} title="Live-Bild der Kamera im Vollbild (Esc schließt)">👁 Live-Kontrolle</button>
+          <button className="ph-side-btn" onClick={() => void window.api!.cameraMini(true)} title="Kleines Kamera-Fenster, bleibt im Vordergrund">🗗 Kamera-Fenster</button>
+        </div>
         <p className="hint center-text">
-          Auslösen auch per Tastenkürzel <kbd>{settings!.shortcuts.photo || '–'}</kbd> (funktioniert auch, wenn OBS im Vordergrund ist), Stream-Deck-Taste „Foto aufnehmen“ oder
-          Web-Befehl <code>{host}/api/foto</code> (z. B. aus OBS, Companion).
+          Bedienung auch über das <b>kleine Kamera-Fenster</b> (bleibt über OBS im Vordergrund) und das <b>Stream Deck</b>: Tasten „Kamera-Position“, „Foto aufnehmen“, „Live-Kontrolle“.
+          Web-Befehle: <code>{host}/api/kamera/position/1</code>, <code>{host}/api/foto</code>, <code>{host}/api/kamera/live</code>
         </p>
 
         <div className="box-title">Aufgenommene Fotos (Klick = senden)</div>
@@ -154,6 +222,75 @@ export function PhotoView() {
       <aside className="panel ph-side">
         <div className="card-lite form">
           <div className="box-title">Kamera</div>
+          <div className="row gap">
+            <label className="inline"><input type="radio" checked={isIp} onChange={() => void saveCam({ source: 'ip' })} /> Netzwerk-Kamera (IP)</label>
+            <label className="inline"><input type="radio" checked={!isIp} onChange={() => void saveCam({ source: 'usb' })} /> USB-Kamera</label>
+          </div>
+          {isIp ? (
+            <>
+              <label>Adresse (IP oder Name)</label>
+              <input value={camDraft.host} placeholder="z. B. 192.168.1.50" onChange={(e) => setCamDraft({ ...camDraft, host: e.target.value })} onBlur={() => void saveCam({})} />
+              <div className="grid2">
+                <div>
+                  <label>Steuerung</label>
+                  <select value={camDraft.protocol} onChange={(e) => { const protocol = e.target.value as CameraProtocol; void saveCam({ protocol, port: PROTOCOL_PORTS[protocol] }) }}>
+                    <option value="onvif">ONVIF (die meisten IP-Kameras)</option>
+                    <option value="visca-udp">VISCA over IP (UDP, Sony-Format)</option>
+                    <option value="visca-tcp">VISCA (TCP, z. B. PTZOptics)</option>
+                    <option value="http">HTTP-Befehle (eigene Adressen)</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Port</label>
+                  <input type="number" value={camDraft.port} onChange={(e) => setCamDraft({ ...camDraft, port: Number(e.target.value) })} onBlur={() => void saveCam({})} />
+                </div>
+                <div>
+                  <label>Benutzername</label>
+                  <input value={camDraft.username} onChange={(e) => setCamDraft({ ...camDraft, username: e.target.value })} onBlur={() => void saveCam({})} />
+                </div>
+                <div>
+                  <label>Passwort {cam.hasPassword && <span className="ok">✓</span>}</label>
+                  <input type="password" value={camPw} placeholder={cam.hasPassword ? '••••••' : ''} onChange={(e) => setCamPw(e.target.value)} onBlur={async () => { if (camPw) { await window.api!.setCameraPassword(camPw); setCamPw(''); const st = await window.api!.getSettings(); useStore.setState({ settings: st }) } }} />
+                </div>
+              </div>
+              <label>Die 3 Positionen {camDraft.protocol === 'http' ? '(Name und HTTP-Befehl, {n} = Nummer)' : '(Name und Nummer der in der Kamera gespeicherten Position)'}</label>
+              {camDraft.presets.map((p, i) => (
+                <div key={i} className="row gap">
+                  <span className="cam-num">{i + 1}</span>
+                  <input className="grow" value={p.name} onChange={(e) => setCamDraft({ ...camDraft, presets: camDraft.presets.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} onBlur={() => void saveCam({})} />
+                  {camDraft.protocol === 'http' ? (
+                    <input className="grow" value={p.url} placeholder="/cgi-bin/…" onChange={(e) => setCamDraft({ ...camDraft, presets: camDraft.presets.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)) })} onBlur={() => void saveCam({})} />
+                  ) : (
+                    <input type="number" min={0} style={{ width: 60 }} value={p.number} title="Nummer der Position in der Kamera" onChange={(e) => setCamDraft({ ...camDraft, presets: camDraft.presets.map((x, j) => (j === i ? { ...x, number: Number(e.target.value) } : x)) })} onBlur={() => void saveCam({})} />
+                  )}
+                </div>
+              ))}
+              <label>Standbild-Adresse {camDraft.protocol === 'onvif' && <span className="hint">(leer = automatisch über ONVIF)</span>}</label>
+              <input value={camDraft.snapshotUrl} placeholder={camDraft.protocol === 'onvif' ? 'automatisch' : 'z. B. /snapshot.jpg'} onChange={(e) => setCamDraft({ ...camDraft, snapshotUrl: e.target.value })} onBlur={() => void saveCam({})} />
+              <label>Live-Bild (MJPEG, optional) <span className="hint">– sonst schnelle Standbilder</span></label>
+              <input value={camDraft.liveUrl} placeholder="z. B. /mjpeg/stream" onChange={(e) => setCamDraft({ ...camDraft, liveUrl: e.target.value })} onBlur={() => void saveCam({})} />
+              <div className="row gap">
+                <button
+                  onClick={async () => {
+                    setTestMsg({ text: 'Teste …', ok: true })
+                    const r = await window.api!.cameraTest()
+                    setTestMsg({ text: r.ok ? (r.message ?? 'OK') : (r.error ?? 'Fehler'), ok: r.ok, presets: r.presets })
+                  }}
+                >
+                  Verbindung testen
+                </button>
+              </div>
+              {testMsg && (
+                <p className={testMsg.ok ? 'ok' : 'danger-text'}>
+                  {testMsg.text}
+                  {testMsg.presets && testMsg.presets.length > 0 && <span className="muted"><br />In der Kamera: {testMsg.presets.map((n, i) => `${i + 1} = ${n}`).join(', ')}</span>}
+                </p>
+              )}
+              <label className="inline"><input type="checkbox" checked={camDraft.openOnStart} onChange={(e) => void saveCam({ openOnStart: e.target.checked })} /> Kamera-Fenster beim Start öffnen</label>
+              <label className="inline"><input type="checkbox" checked={cfg.autoSend} onChange={(e) => void save({ autoSend: e.target.checked })} /> Neues Foto sofort an OBS senden</label>
+            </>
+          ) : (
+            <>
           <select value={cfg.camera} onChange={(e) => void save({ camera: e.target.value })}>
             <option value="">Standardkamera</option>
             {cams.map((c) => (
@@ -180,6 +317,8 @@ export function PhotoView() {
             <input type="checkbox" checked={cfg.keepOpen} onChange={(e) => void save({ keepOpen: e.target.checked }).then(() => { if (!e.target.checked && !preview) closeCamera() })} /> Kamera dauerhaft bereithalten
           </label>
           <button className="small" onClick={() => void listCameras().then(setCams)}>Kameras neu suchen</button>
+            </>
+          )}
         </div>
 
         <div className="card-lite form">

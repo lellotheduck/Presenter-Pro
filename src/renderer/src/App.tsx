@@ -102,6 +102,9 @@ export function App() {
         </nav>
         <div className="topbar-right">
           <CountdownBadge onClick={() => setView('countdown')} />
+          <button className="tab-settings" onClick={() => void window.api?.cameraMini(true)} title="Kleines Kamera-Fenster öffnen (3 Positionen, Foto → OBS, Live-Kontrolle)">
+            🗗 Kamera
+          </button>
           <button className={`tab-settings ${view === 'settings' ? 'active' : ''}`} onClick={() => setView('settings')} title="Einstellungen">
             ⚙︎ Einstellungen
           </button>

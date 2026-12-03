@@ -39,7 +39,7 @@ export function LivePanel() {
   const store = useStore()
   const { liveFrame, command, scenes, activeSceneId, setScene, blackout, hideContent, hideMedia, live, message, setMessage } = store
   const item = liveItem(store)
-  const slides = useMemo(() => store.slidesFor(item), [item, store.songs, store.pptx])
+  const slides = useMemo(() => store.slidesFor(item), [item, store.songs, store.sheets, store.sheetPages])
   const current = live ? slides[live.index] : undefined
 
   // Nächste Folie, auch im nächsten Element
@@ -53,7 +53,7 @@ export function LivePanel() {
       if (s) return s
     }
     return undefined
-  }, [item, live, slides, store.event, store.songs, store.pptx])
+  }, [item, live, slides, store.event, store.songs, store.sheets, store.sheetPages])
 
   const scene = scenes.find((s) => s.id === activeSceneId)
   const v = useMediaVersion(next ? contentPaths(next.content) : [])

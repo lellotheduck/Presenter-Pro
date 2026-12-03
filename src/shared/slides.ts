@@ -1,4 +1,4 @@
-import type { EventItem, PptxInfo, SheetBook, SheetLine, Slide, Song } from './types.ts'
+import type { EventItem, SheetBook, SheetLine, Slide, Song } from './types.ts'
 import { sheetWindows, songSystems } from './sheet.ts'
 import { orderedSections, sectionLabel } from './songs.ts'
 
@@ -29,7 +29,6 @@ export function songSlides(song: Song, itemId: string): Slide[] {
 
 export interface SlideContext {
   songs: Map<string, Song>
-  pptx: Map<string, PptxInfo>
   sheets?: Map<string, SheetBook>
   /** Seitenbilder je Notenbuch: Seitenindex → Dateipfad */
   sheetPages?: Map<string, Record<number, string>>
@@ -49,16 +48,6 @@ export function itemSlides(item: EventItem, ctx: SlideContext): Slide[] {
       const song = ctx.songs.get(item.songId)
       if (!song) return []
       return songSlides(song, item.id)
-    }
-    case 'pptx': {
-      const info = ctx.pptx.get(item.path)
-      if (!info) return []
-      return info.slides.map((s, i) => ({
-        id: `${item.id}:${i}`,
-        label: `Folie ${i + 1}`,
-        content: { kind: 'image', path: s.image },
-        notes: s.notes
-      }))
     }
     case 'media':
       return [
@@ -102,6 +91,8 @@ export function itemSlides(item: EventItem, ctx: SlideContext): Slide[] {
       return [{ id: `${item.id}:0`, label: 'Szene', content: { kind: 'blank' }, notes: '' }]
     case 'header':
       return []
+    default:
+      return [] // z. B. alte PowerPoint-Elemente (nicht mehr unterstützt)
   }
 }
 

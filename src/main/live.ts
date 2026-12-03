@@ -112,6 +112,7 @@ export function getStatus(): Record<string, unknown> {
     sceneId: frame.sceneId,
     list: listInfo,
     photo: { name: photo.name, visible: photo.visible },
+    camera: cameraStatus,
     countdownRunning: countdownTarget !== null && countdownTarget > Date.now(),
     countdownRemaining: countdownTarget ? Math.max(0, Math.round((countdownTarget - Date.now()) / 1000)) : 0
   }
@@ -199,3 +200,10 @@ export function setPhoto(p: Partial<typeof photo>): PhotoState {
   return getPhoto()
 }
 export const refreshPhoto = (): void => emit('photo', getPhoto())
+
+// ------------------------------------------------------------------ Kamera-Status (für Stream Deck)
+let cameraStatus: Record<string, unknown> = {}
+export function setCameraStatus(s: Record<string, unknown>): void {
+  cameraStatus = s
+  emit('status', getStatus())
+}

@@ -85,7 +85,7 @@ export interface Scene {
   updatedAt: string
 }
 
-export type EventItemType = 'song' | 'pptx' | 'media' | 'text' | 'bible' | 'sheet' | 'scene' | 'header'
+export type EventItemType = 'song' | 'media' | 'text' | 'bible' | 'sheet' | 'scene' | 'header'
 
 interface BaseItem {
   id: string
@@ -96,7 +96,6 @@ interface BaseItem {
   sceneId?: string
 }
 export interface SongItem extends BaseItem { type: 'song'; songId: string }
-export interface PptxItem extends BaseItem { type: 'pptx'; path: string }
 export interface MediaItem extends BaseItem { type: 'media'; path: string; loop: boolean }
 export interface TextItem extends BaseItem { type: 'text'; slides: { text: string; notes: string }[] }
 export interface BibleItem extends BaseItem {
@@ -119,7 +118,7 @@ export interface SheetItem extends BaseItem {
 }
 export interface SceneItem extends BaseItem { type: 'scene' }
 export interface HeaderItem extends BaseItem { type: 'header' }
-export type EventItem = SongItem | PptxItem | MediaItem | TextItem | BibleItem | SheetItem | SceneItem | HeaderItem
+export type EventItem = SongItem | MediaItem | TextItem | BibleItem | SheetItem | SceneItem | HeaderItem
 
 export interface ShowEvent {
   id: string
@@ -169,13 +168,6 @@ export interface Slide {
   notes: string
 }
 
-/** Ergebnis der PPTX-Konvertierung */
-export interface PptxInfo {
-  path: string
-  mtimeMs: number
-  slides: { image: string; notes: string }[]
-  error?: string
-}
 
 /** Medienreferenz, aufgelöst für die Ausgabe (URL über den lokalen Server) */
 export type ResolvedContent =
@@ -219,8 +211,9 @@ export type RemoteCommand =
   | 'next' | 'prev' | 'nextItem' | 'prevItem' | 'first'
   | 'clear' | 'black' | 'clearAll' | 'hideMedia'
   | 'listNext' | 'listPrev' | 'listNextSong' | 'listPrevSong' | 'listClear'
-  | 'photo'
+  | 'photo' | 'cameraLive'
   | { type: 'photoVisible'; value: boolean | 'toggle' }
+  | { type: 'cameraPreset'; index: number }
   | { type: 'listSong'; index: number }
   | { type: 'goto'; index: number }
   | { type: 'scene'; name: string }
@@ -248,7 +241,6 @@ export interface Shortcuts {
   black: string
   clear: string
   clearAll: string
-  photo: string
 }
 
 export interface Settings {
@@ -256,9 +248,6 @@ export interface Settings {
   libraryPath: string
   storageMode: 'folder' | 'webdav'
   webdav: { url: string; username: string; remotePath: string; hasPassword: boolean; autoSync: boolean }
-  libreOfficePath: string
-  /** Womit PowerPoint-Dateien umgewandelt werden */
-  pptxConverter: 'auto' | 'powerpoint' | 'keynote' | 'libreoffice'
   serverPort: number
   allowNetwork: boolean
   shortcutsEnabled: boolean
@@ -276,6 +265,8 @@ export interface Settings {
   audioOutput: string
   /** Kamera-Foto (z. B. 360°-Kamera) */
   photo: PhotoConfig
+  /** Netzwerk-Kamera (PTZ) für Positionen und Standbild */
+  camera: CameraConfig
   /** Bühnenansicht für Bühnenmonitore */
   stage: { enabled: boolean; mode: 'window' | 'web' }
   transitionMs: number
@@ -370,3 +361,23 @@ export interface PhotoState {
 }
 
 export interface PhotoInfo { name: string; takenAt: string; size: number }
+
+export type CameraProtocol = 'onvif' | 'visca-udp' | 'visca-tcp' | 'http'
+
+export interface CameraConfig {
+  /** Woher das Foto kommt: Netzwerk-Kamera (IP) oder USB-Kamera am Rechner */
+  source: 'ip' | 'usb'
+  host: string
+  port: number
+  protocol: CameraProtocol
+  username: string
+  hasPassword: boolean
+  /** Die drei Positionen: Name, Nummer in der Kamera, bei HTTP der Befehl */
+  presets: { name: string; number: number; url: string }[]
+  /** Adresse für ein Standbild (leer = bei ONVIF automatisch) */
+  snapshotUrl: string
+  /** optional: MJPEG-Adresse für die Live-Kontrolle (sonst schnelle Standbilder) */
+  liveUrl: string
+  /** Kamera-Fenster beim Start öffnen */
+  openOnStart: boolean
+}

@@ -1,15 +1,14 @@
 # Presenter-Pro
 
-Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen aus PowerPoint, ProPresenter und OBS:
+Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen aus ProPresenter und OBS:
 
-- **Ereignisse / Abläufe:** Lieder, PowerPoints, Bilder, Videos, Textfolien, Szenen und Abschnitte per Drag & Drop anordnen
+- **Ereignisse / Abläufe:** Lieder, Bibelstellen, Noten, Bilder, Videos, Textfolien, Szenen und Abschnitte per Drag & Drop anordnen
 - **Liederverwaltung:** Strophen, Refrain, Bridge und Reihenfolge. Gespeichert als **OpenLyrics** (.xml), kompatibel mit OpenLP, FreeShow u. a. Import aus TXT (eigene Vorlage, auch mehrere Lieder pro Datei), OpenLyrics und SongBeamer (.sng).
 - **Bibelstellen:** z. B. `Joh 3,16-18` eintippen; die Verse werden eingefügt (Lutherbibel 1912 ist dabei, weitere Übersetzungen als Zefania-XML importierbar). Vorlage „Bibelstelle“ mit zwei Feldern: Verstext und Bibelstelle.
 - **Noten:** Noten-PDF als Lied oder ganzes Notenbuch importieren. Die Notenzeilen werden automatisch erkannt; es werden so viele Zeilen gezeigt, wie lesbar passen, und bei „Weiter“ rollen die Noten um eine Zeile weiter.
 - **Einzelne Ausgaben für OBS/NDI:** Liedtext, Bibelstelle, Noten, Folien und Countdown je als eigener Link bzw. eigene NDI-Quelle
 - **Countdown:** mit eigenem OBS-Link, läuft unabhängig von der normalen Ausgabe
 - **Nextcloud:** Bibliothek im Nextcloud-Sync-Ordner ablegen oder direkt per WebDAV verbinden
-- **PowerPoint (.pptx):** Die Folien werden mit Microsoft PowerPoint erzeugt. Die Datei bleibt mit dem Original **verknüpft**. Bei Änderungen werden die Folien automatisch neu erzeugt. Sprecher-Notizen werden übernommen.
 - **Präsentationsmodus:** Ausgabe auf frei wählbarem Bildschirm, optional eine **Bühnenansicht** mit Notizen, nächster Folie, Uhr und Nachrichten auf einem weiteren Bildschirm
 - **Szenen (wie OBS):** Ebenen aus Bild, Video, Farbe, Text, Webseite und Kamera, dazu die Inhaltsebene mit eigenem Textstil (z. B. Bauchbinde)
 - **OBS-Ausgabe:** als Browserquelle, auch transparent
@@ -21,7 +20,6 @@ Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen
 
 Unter **Actions** (letzter Lauf → *Artifacts* → „Presenter-Pro-Windows“) oder unter **Releases** `Presenter-Pro-Setup-x.y.z.exe` herunterladen und starten.
 Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“ an, weil die App nicht signiert ist. Dann auf **Weitere Informationen → Trotzdem ausführen** klicken.
-Der PowerPoint-Import nutzt das installierte Microsoft PowerPoint (Office).
 
 ## Installation (Mac mit Apple Silicon M1–M4)
 
@@ -33,13 +31,12 @@ Der PowerPoint-Import nutzt das installierte Microsoft PowerPoint (Office).
      ```bash
      xattr -cr /Applications/Presenter-Pro.app
      ```
-4. **PowerPoint-Import:** Die App nutzt dein installiertes **Microsoft PowerPoint**, um die Folien zu erzeugen. Beim ersten Mal fragt macOS, ob Presenter-Pro „Microsoft PowerPoint steuern“ darf: **OK** klicken. Ohne PowerPoint geht es auch mit Keynote oder LibreOffice.
 
 ## Erste Schritte
 
 1. **Einstellungen → Bibliothek:** Ordner wählen, z. B. `~/Nextcloud/Presenter-Pro`. Lieder, Ereignisse und Szenen liegen dort als Dateien und werden von der Nextcloud-App synchronisiert.
 2. **Lieder:** Lieder anlegen oder importieren. Abschnitte mit `[Strophe 1]`, `[Refrain]` usw. markieren; eine Leerzeile beginnt eine neue Folie. Speichern mit ⌘S.
-3. **Ablauf:** Mit ＋ ein Ereignis anlegen (z. B. „Gottesdienst 06.12.“) und Elemente hinzufügen. Notizen pro Element eintragen; PowerPoint-Notizen kommen automatisch dazu.
+3. **Ablauf:** Mit ＋ ein Ereignis anlegen (z. B. „Gottesdienst 06.12.“) und Elemente hinzufügen. Notizen pro Element eintragen.
 4. **Präsentieren** (oben rechts): Bildschirm für Beamer und optional für die Bühnenansicht wählen.
 5. Auf eine Folie klicken, um sie live zu schalten. Weiter mit → / Leertaste / Stream Deck.
 
@@ -76,17 +73,30 @@ Oben erscheint dann statt „Szenen“ der Bereich **🎬 OBS-Ausgaben** mit all
 Oben links steht **▶ Ablauf & Live**: dein Monitor zum Präsentieren, mit Ablauf, Folien und Live-Vorschau.
 Mit etwas Abstand folgen die Bereiche zum Pflegen: **♪ Lieder**, **𝄞 Noten**, **▦ Szenen**, **⏱ Countdown**. Rechts sind **⚙︎ Einstellungen** und **Präsentieren**.
 
-## 📷 Kamera-Foto (z. B. 360°-Kamera)
+## 📷 Kamera: 3 Positionen und Foto → OBS
 
-Bereich **📷 Kamera-Foto**: Die Kamera hängt per USB am Rechner mit Presenter-Pro. 360°-Kameras wie Insta360 (Webcam-Modus) oder Ricoh Theta (Live-/UVC-Modus) erscheinen als normale Webcam.
-- **Aufnehmen**, wann du willst:
-  - großer Knopf **📸 Foto aufnehmen**, optional mit 3/5/10 Sekunden Countdown
-  - globales Tastenkürzel **Ctrl+Alt+F**, funktioniert auch, wenn OBS im Vordergrund ist
-  - Stream-Deck-Taste **„Foto aufnehmen“**
-  - Web-Befehl `http://127.0.0.1:5055/api/foto`, z. B. aus OBS, Companion oder einem Skript
-- Das Foto wird in voller Auflösung gespeichert (Bibliothek → `Fotos/`) und sofort an den **eigenen OBS-Link** `http://127.0.0.1:5055/obs/foto` gesendet. Auf Wunsch geht es auch per NDI („Presenter-Pro – Kamera-Foto“) oder über die Szene „Kamera-Foto“ auf den Beamer.
-- **Darstellung:** ganzes Bild, füllend oder **360°-Schwenk** (das Panorama läuft langsam durch)
-- Frühere Fotos per Klick erneut senden. Ein-/Ausblenden über Knopf, Stream-Deck-Taste „Foto ein/aus“ oder `/api/foto/ein`, `/api/foto/aus`, `/api/foto/umschalten`.
+Für eine **Netzwerk-Kamera (PTZ)**, die per IP gesteuert wird:
+- **3 Knöpfe** fahren die Kamera in die 3 gespeicherten Positionen, z. B. Altar, Kanzel, Gemeinde.
+- **„📸 Foto → OBS“** nimmt ein Standbild auf und sendet es an den eigenen Link `http://127.0.0.1:5055/obs/foto`. Den bindest du in OBS in eine Szene ein (Browserquelle 1920 × 1080, auf Wunsch auch per NDI).
+- **„👁 Live-Kontrolle“** zeigt das Live-Bild der Kamera kurz im Vollbild. Esc, ein Klick oder erneutes Drücken schließt es wieder.
+- Szenen und Stream steuerst du in OBS. Die Kamera wird bewusst **nicht per Tastenkürzel** gesteuert.
+
+**Bedienen:**
+- **Kamera-Fenster** (🗗 Kamera oben rechts): klein und immer im Vordergrund, auch über OBS
+- **Stream Deck:** Tasten „Kamera-Position“ (in den Tasten-Einstellungen Position 1/2/3 wählen; die Taste zeigt den Namen), „Foto aufnehmen → OBS“, „Kamera Live-Kontrolle“, „Foto ein/aus“
+- Web-Befehle, z. B. für Companion: `/api/kamera/position/1` … `/3`, `/api/foto`, `/api/kamera/live`, `/api/foto/aus`
+
+**Einrichten:** Bereich *📷 Kamera-Foto → Kamera → Netzwerk-Kamera*:
+- Adresse, Benutzername und Passwort. Das Passwort wird verschlüsselt gespeichert.
+- **Steuerung:**
+  - **ONVIF**: die meisten IP-Kameras. Positionen und Standbild werden automatisch gefunden.
+  - **VISCA over IP**: Sony, PTZOptics, Lumens, BirdDog …
+  - **HTTP-Befehle**: eigene Adressen je Position
+- Die **3 Positionen**: Name und Nummer der in der Kamera gespeicherten Position. Die Positionen selbst speicherst du einmal in der Kamera, über ihre Weboberfläche oder Fernbedienung.
+- Optional: Standbild-Adresse (bei ONVIF automatisch) und MJPEG-Adresse für eine flüssigere Live-Kontrolle
+- **„Verbindung testen“** zeigt die in der Kamera gespeicherten Positionen an.
+
+Alternativ geht auch eine **USB-Kamera** am Rechner. Fotos werden in der Bibliothek unter `Fotos/` gespeichert.
 
 ## Liederlisten
 
@@ -190,7 +200,7 @@ Jeder Baustein hat einen **eigenen Link**. Du legst in OBS je eine **Browserquel
 | Liederliste (eigene Ausgabe) | `http://127.0.0.1:5055/obs/liederliste` |
 | Bibelstelle | `http://127.0.0.1:5055/obs/bibel` |
 | Noten | `http://127.0.0.1:5055/obs/noten` |
-| Folien & Medien (PowerPoint, Bilder, Videos) | `http://127.0.0.1:5055/obs/folien` |
+| Bilder & Videos | `http://127.0.0.1:5055/obs/folien` |
 | Textfolien | `http://127.0.0.1:5055/obs/text` |
 | Countdown | `http://127.0.0.1:5055/obs/countdown` |
 | Bühnenansicht | `http://127.0.0.1:5055/stage` |
@@ -249,7 +259,7 @@ npm run streamdeck   # Stream-Deck-Plugin bauen
 
 Aufbau:
 
-- `src/main/`: Electron-Hauptprozess: Fenster, Bibliothek, PPTX-Konvertierung, HTTP/WebSocket-Server, Nextcloud
+- `src/main/`: Electron-Hauptprozess: Fenster, Bibliothek, Kamera, HTTP/WebSocket-Server, NDI, Nextcloud
 - `src/preload/`: sichere Brücke zum Renderer
 - `src/renderer/`: Oberfläche (React): Steuerfenster, Ausgabe (`#/output`), Bühnenansicht (`#/stage`)
 - `src/shared/`: Typen, Liedformate, Folienlogik

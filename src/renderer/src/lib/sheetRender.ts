@@ -6,7 +6,7 @@ import { contentBox, detectSystems } from '@shared/sheet'
 import { newId } from '@shared/defaults'
 import { baseName } from '@shared/slides'
 import { ensureBase } from './media'
-import './pptxRender' // setzt den pdf.js-Worker
+import './pdf' // setzt den pdf.js-Worker
 
 const RENDER_WIDTH = 2000
 
