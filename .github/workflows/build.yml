@@ -25,13 +25,16 @@ jobs:
       - run: npm run build
       - run: npx electron-builder --mac --arm64 --publish never
       - run: npm run streamdeck
+      - name: FFmpeg-Version festhalten (für den Quellcode im Release)
+        run: node -e "const p=require('ffmpeg-static');const o=require('child_process').execFileSync(p,['-version']).toString().split('\\n')[0];require('fs').writeFileSync('ffmpeg-version-mac.txt',o);console.log(o)"
       - uses: actions/upload-artifact@v4
         with:
-          name: Presenter-Pro-macOS
+          name: StageDeck-macOS
           path: |
             dist/*.dmg
             dist/*.zip
-            streamdeck/dist/Presenter-Pro.streamDeckPlugin
+            streamdeck/dist/StageDeck.streamDeckPlugin
+            ffmpeg-version-mac.txt
           if-no-files-found: error
 
   windows:
@@ -47,10 +50,14 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx electron-builder --win --x64 --publish never
+      - name: FFmpeg-Version festhalten (für den Quellcode im Release)
+        run: node -e "const p=require('ffmpeg-static');const o=require('child_process').execFileSync(p,['-version']).toString().split('\\n')[0];require('fs').writeFileSync('ffmpeg-version-windows.txt',o);console.log(o)"
       - uses: actions/upload-artifact@v4
         with:
-          name: Presenter-Pro-Windows
-          path: dist/*.exe
+          name: StageDeck-Windows
+          path: |
+            dist/*.exe
+            ffmpeg-version-windows.txt
           if-no-files-found: error
 
   release:
@@ -69,6 +76,23 @@ jobs:
           mkdir release
           find artefakte -type f \( -name '*.dmg' -o -name '*.zip' -o -name '*.exe' -o -name '*.streamDeckPlugin' \) -exec cp {} release/ \;
           cp THIRD_PARTY_NOTICES.md LICENSE DATENSCHUTZ.md RECHTLICHES.md release/
+      - name: FFmpeg-Quellcode beilegen (GPL-3.0)
+        run: |
+          set -e
+          for f in $(find artefakte -name 'ffmpeg-version-*.txt'); do
+            line=$(cat "$f"); echo "$f: $line"
+            ver=$(echo "$line" | sed -nE 's/^ffmpeg version n?([0-9]+\.[0-9]+(\.[0-9]+)?).*/\1/p')
+            hash=$(echo "$line" | sed -nE 's/.*-g([0-9a-f]{7,}).*/\1/p')
+            if [ -n "$ver" ] && [ ! -f "release/ffmpeg-quellcode-$ver.tar.xz" ]; then
+              curl -fsSL "https://ffmpeg.org/releases/ffmpeg-$ver.tar.xz" -o "release/ffmpeg-quellcode-$ver.tar.xz"
+            elif [ -n "$hash" ] && [ ! -f "release/ffmpeg-quellcode-$hash.tar.gz" ]; then
+              curl -fsSL "https://github.com/FFmpeg/FFmpeg/archive/$hash.tar.gz" -o "release/ffmpeg-quellcode-$hash.tar.gz"
+            fi
+          done
+          cat artefakte/ffmpeg-version-*.txt > release/FFMPEG-VERSIONEN.txt
+          ls -la release
+      - name: Prüfsummen
+        run: |
           cd release && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Release-Text aus CHANGELOG.md
         run: |
@@ -77,14 +101,14 @@ jobs:
           cat >> notes.md <<'TXT'
 
           ---
-          **Downloads:** macOS (Apple Silicon): `Presenter-Pro-Mac.dmg` · Windows: `Presenter-Pro-Windows-Setup.exe` · Stream Deck: `Presenter-Pro.streamDeckPlugin`
+          **Downloads:** macOS (Apple Silicon): `StageDeck-Mac.dmg` · Windows: `StageDeck-Windows-Setup.exe` · Stream Deck: `StageDeck.streamDeckPlugin`
 
           Die Programme sind nicht von Apple/Microsoft signiert. Hinweise zum ersten Start: siehe ANLEITUNG.md.
           Lizenzen, Datenschutz und rechtliche Hinweise: siehe die beigefügten Dateien.
           TXT
       - uses: softprops/action-gh-release@v2
         with:
-          name: Presenter-Pro ${{ github.ref_name }}
+          name: StageDeck ${{ github.ref_name }}
           body_path: notes.md
           files: release/*
 

@@ -112,7 +112,7 @@ export function ObsView() {
               {s.obsTarget === 'ndi' ? (
                 <div className="row gap">
                   <span className="muted">NDI-Quelle:</span>
-                  <code className="grow">Presenter-Pro – {b.label}</code>
+                  <code className="grow">StageDeck – {b.label}</code>
                   <label className="inline"><input type="checkbox" checked={cfg.ndi} onChange={(e) => setBlock(b.id, { ndi: e.target.checked })} /> senden</label>
                 </div>
               ) : (
@@ -151,7 +151,7 @@ export function ObsView() {
           <ol>
             <li>Auf <b>diesem Mac</b>: kostenlose <b>NDI Tools</b> installieren (ndi.video). Danach die Bausteine oben auf „senden“ stellen.</li>
             <li>Auf dem <b>OBS-Rechner</b>: Plugin <b>DistroAV</b> installieren (bringt die NDI-Laufzeit mit).</li>
-            <li>In OBS: <b>Quellen → ＋ → NDI™ Source</b> → bei „Source name“ z. B. „Presenter-Pro – Liedtext“ wählen.</li>
+            <li>In OBS: <b>Quellen → ＋ → NDI™ Source</b> → bei „Source name“ z. B. „StageDeck – Liedtext“ wählen.</li>
             <li>Für jeden Baustein eine eigene Quelle anlegen und in deinen OBS-Szenen anordnen. Beide Rechner müssen im selben Netzwerk sein (am besten Kabel).</li>
           </ol>
         ) : (

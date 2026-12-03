@@ -1,6 +1,6 @@
-appId: de.presenterpro.app
-productName: Presenter-Pro
-copyright: Presenter-Pro
+appId: de.stagedeck.app
+productName: StageDeck
+copyright: © 2026 Leonell Dück
 directories:
   buildResources: build
   output: dist
@@ -36,9 +36,9 @@ mac:
   gatekeeperAssess: false
   minimumSystemVersion: "12.0"
   extendInfo:
-    NSCameraUsageDescription: Presenter-Pro zeigt Kamerabilder in Szenen an.
-    NSMicrophoneUsageDescription: Presenter-Pro benötigt das Mikrofon nur, wenn eine Kamera mit Ton verwendet wird.
-    NSAppleEventsUsageDescription: Presenter-Pro nutzt Keynote, um PowerPoint-Dateien umzuwandeln, falls LibreOffice fehlt.
+    NSCameraUsageDescription: StageDeck zeigt Kamerabilder in Szenen an.
+    NSMicrophoneUsageDescription: StageDeck benötigt das Mikrofon nur, wenn eine Kamera mit Ton verwendet wird.
+    NSAppleEventsUsageDescription: StageDeck nutzt Keynote, um PowerPoint-Dateien umzuwandeln, falls LibreOffice fehlt.
 win:
   target:
     - target: nsis
@@ -48,9 +48,9 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
-  shortcutName: Presenter-Pro
+  shortcutName: StageDeck
   artifactName: ${productName}-Windows-Setup.${ext}
 dmg:
-  title: Presenter-Pro
+  title: StageDeck
   writeUpdateInfo: false
 publish: null

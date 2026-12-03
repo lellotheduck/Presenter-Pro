@@ -10,7 +10,10 @@ const secretFile = (): string => join(app.getPath('userData'), 'webdav.secret')
 let current: Settings | null = null
 
 export function defaultLibraryPath(): string {
-  return join(app.getPath('documents'), 'Presenter-Pro')
+  // Frühere Installationen (Name „Presenter-Pro“) behalten ihre Bibliothek
+  const old = join(app.getPath('documents'), 'Presenter-Pro')
+  const neu = join(app.getPath('documents'), 'StageDeck')
+  return existsSync(old) && !existsSync(neu) ? old : neu
 }
 
 export function getSettings(): Settings {

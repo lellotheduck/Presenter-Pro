@@ -130,7 +130,7 @@ export function CountdownView() {
           </div>
           <p className="hint">In OBS als Browserquelle (1920 × 1080) hinzufügen. Der Link zeigt nur den Countdown – die normale Ausgabe bleibt frei für andere Inhalte.</p>
           <label className="inline"><input type="checkbox" checked={block.transparent} onChange={(e) => void setBlock({ transparent: e.target.checked })} /> Transparenter Hintergrund</label>
-          <label className="inline"><input type="checkbox" checked={block.ndi} onChange={(e) => void setBlock({ ndi: e.target.checked })} /> Als NDI-Quelle „Presenter-Pro – Countdown“ senden</label>
+          <label className="inline"><input type="checkbox" checked={block.ndi} onChange={(e) => void setBlock({ ndi: e.target.checked })} /> Als NDI-Quelle „StageDeck – Countdown“ senden</label>
         </div>
 
         <div className="card-lite form">

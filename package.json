@@ -1,11 +1,11 @@
 {
-  "name": "presenter-pro",
-  "productName": "Presenter-Pro",
+  "name": "stagedeck",
+  "productName": "StageDeck",
   "version": "1.0.0",
   "description": "Präsentationssoftware für Gottesdienste und Events – Lieder, Abläufe, PPTX, Szenen, OBS-Ausgabe und Stream-Deck-Steuerung.",
   "main": "./out/main/index.js",
-  "author": "Presenter-Pro",
-  "license": "UNLICENSED",
+  "author": "Leonell Dück",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "dev": "npm run bibles && electron-vite dev",

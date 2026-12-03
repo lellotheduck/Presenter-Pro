@@ -1,14 +1,14 @@
 {
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "UUID": "com.presenterpro.remote",
-  "Name": "Presenter-Pro",
-  "Author": "Presenter-Pro",
-  "Description": "Steuert Presenter-Pro: Folien weiter/zurück, Schwarzbild, Szenen – auch wenn ein anderes Programm im Vordergrund ist.",
+  "Name": "StageDeck",
+  "Author": "StageDeck",
+  "Description": "Steuert StageDeck: Folien weiter/zurück, Schwarzbild, Szenen – auch wenn ein anderes Programm im Vordergrund ist.",
   "Version": "0.5.0.0",
   "SDKVersion": 2,
   "CodePath": "bin/plugin.js",
   "Icon": "imgs/plugin",
-  "Category": "Presenter-Pro",
+  "Category": "StageDeck",
   "CategoryIcon": "imgs/category",
   "Software": {
     "MinimumVersion": "6.5"

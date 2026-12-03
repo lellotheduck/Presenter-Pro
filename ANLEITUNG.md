@@ -1,17 +1,17 @@
-# Presenter-Pro – Kurzanleitung
+# StageDeck – Kurzanleitung
 
 ## 1. Installieren
 
 **Mac**
-1. Unter GitHub → *Actions* → letzter Lauf → *Artifacts* die Datei **Presenter-Pro-macOS** laden und entpacken.
-2. Die `.dmg` öffnen und **Presenter-Pro** in *Programme* ziehen.
+1. Von https://github.com/lellotheduck/Presenter-Pro/releases/latest die Datei **StageDeck-Mac.dmg** laden.
+2. Die `.dmg` öffnen und **StageDeck** in *Programme* ziehen.
 3. Beim ersten Start meldet macOS „nicht geöffnet“. Dann *Systemeinstellungen → Datenschutz & Sicherheit* öffnen, ganz nach unten scrollen und auf **Dennoch öffnen** klicken.
 
 **Windows**
-1. **Presenter-Pro-Windows** laden und `Presenter-Pro-Setup-….exe` starten.
+1. Von derselben Seite **StageDeck-Windows-Setup.exe** laden und starten.
 2. Bei „Der Computer wurde durch Windows geschützt“: **Weitere Informationen → Trotzdem ausführen**.
 
-**Stream Deck (optional):** `Presenter-Pro.streamDeckPlugin` doppelklicken. Danach erscheint in der Elgato-Software die Kategorie *Presenter-Pro*.
+**Stream Deck (optional):** `StageDeck.streamDeckPlugin` doppelklicken. Danach erscheint in der Elgato-Software die Kategorie *StageDeck*.
 
 ---
 
@@ -24,7 +24,7 @@
    - **2 = Chor**
    - **3 = Alles**
 
-**In Presenter-Pro** unter **📷 Kamera-Foto** → rechts **Kamera**:
+**In StageDeck** unter **📷 Kamera-Foto** → rechts **Kamera**:
 1. **Netzwerk-Kamera (IP)** wählen.
 2. Auf **„Chameye 4K PTZ“** klicken. Dann sind Steuerung, Ports und Bildquelle automatisch eingetragen.
 3. **Adresse** (IP der Kamera), **Benutzername** und **Passwort** eintragen.
@@ -35,9 +35,9 @@
 
 ## 3. OBS einrichten (einmalig)
 
-1. In Presenter-Pro **ein Foto machen**. Dabei entsteht die Datei für OBS.
+1. In StageDeck **ein Foto machen**. Dabei entsteht die Datei für OBS.
 2. In OBS in der Foto-Szene: **Quellen → ＋ → Bild**
-3. Als Bilddatei **`Dokumente/Presenter-Pro OBS/aktuell.jpg`** wählen und mit **OK** bestätigen.
+3. Als Bilddatei **`Dokumente/StageDeck OBS/aktuell.jpg`** wählen und mit **OK** bestätigen.
 4. Das Bild in der Szene auf die gewünschte Größe ziehen.
 
 OBS zeigt ab jetzt automatisch immer das zuletzt gesendete Foto an, nach spätestens etwa 1 Sekunde.
@@ -47,7 +47,7 @@ Szenenwechsel und Stream an/aus steuerst du wie gewohnt in OBS.
 
 ## 4. Stream Deck einrichten (einmalig)
 
-Aus der Kategorie *Presenter-Pro* auf das Stream Deck ziehen:
+Aus der Kategorie *StageDeck* auf das Stream Deck ziehen:
 
 | Taste | Einstellung | Funktion |
 |---|---|---|
@@ -58,7 +58,7 @@ Aus der Kategorie *Presenter-Pro* auf das Stream Deck ziehen:
 | **Kamera Live-Kontrolle** | – | Live-Bild kurz im Vollbild ansehen |
 
 Die Tasten zeigen den Namen der Position, die zuletzt angefahrene ist mit ● markiert.
-Sie funktionieren auch, wenn Presenter-Pro minimiert oder im Hintergrund ist. Presenter-Pro muss aber laufen.
+Sie funktionieren auch, wenn StageDeck minimiert oder im Hintergrund ist. StageDeck muss aber laufen.
 
 ---
 
@@ -82,7 +82,7 @@ Sie funktionieren auch, wenn Presenter-Pro minimiert oder im Hintergrund ist. Pr
 | „Kein Bild von der Kamera“ | IP-Adresse prüfen (Kamera im Browser öffnen), Passwort prüfen, **Verbindung testen** |
 | Kamera fährt nicht | Sind die Presets 1–3 in der Kamera gespeichert? Steuerung testweise auf „VISCA (UDP, ohne Kopf, Port 1259)“ oder „VISCA (TCP)“ stellen |
 | Foto kommt nicht in OBS an | Pfad der Bildquelle prüfen. Der richtige Pfad steht unter *Kamera-Foto → „An OBS – Weg 1: Bilddatei“* |
-| Stream Deck zeigt „offline“ | Presenter-Pro starten. Die Tasten verbinden sich dann von selbst |
+| Stream Deck zeigt „offline“ | StageDeck starten. Die Tasten verbinden sich dann von selbst |
 
 ---
 

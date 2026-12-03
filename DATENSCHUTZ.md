@@ -1,8 +1,8 @@
-# Datenschutz-Hinweise zu Presenter-Pro
+# Datenschutz-Hinweise zu StageDeck
 
-Presenter-Pro ist ein Programm, das **vollständig auf Ihrem eigenen Rechner** läuft.
+StageDeck ist ein Programm, das **vollständig auf Ihrem eigenen Rechner** läuft.
 
-## Was Presenter-Pro nicht tut
+## Was StageDeck nicht tut
 - Keine Nutzungsstatistik, keine Werbung, kein Tracking, keine Absturzberichte.
 - Keine Verbindung zu den Entwicklern oder zu Servern Dritter, außer zu den Geräten und Diensten, die **Sie selbst** einrichten (siehe unten).
 - Kein Benutzerkonto, keine Registrierung.
@@ -10,10 +10,10 @@ Presenter-Pro ist ein Programm, das **vollständig auf Ihrem eigenen Rechner** l
 ## Welche Daten wo gespeichert werden
 | Daten | Ort |
 |---|---|
-| Lieder, Abläufe, Szenen, Liederlisten, Noten, Fotos | Bibliotheksordner (Standard: `Dokumente/Presenter-Pro`, frei wählbar) |
+| Lieder, Abläufe, Szenen, Liederlisten, Noten, Fotos | Bibliotheksordner (Standard: `Dokumente/StageDeck`, frei wählbar) |
 | Einstellungen | Programmdaten-Ordner des Betriebssystems |
 | Passwörter (Nextcloud, Kamera) | verschlüsselt über den Schlüsselbund bzw. die Anmeldedaten-Verwaltung des Betriebssystems |
-| Foto für OBS | `Dokumente/Presenter-Pro OBS/aktuell.jpg` (frei wählbar) |
+| Foto für OBS | `Dokumente/StageDeck OBS/aktuell.jpg` (frei wählbar) |
 
 ## Netzwerkverbindungen, die Sie selbst einrichten
 - **Nextcloud (WebDAV):** Abgleich der Bibliothek mit Ihrem eigenen Nextcloud-Server.

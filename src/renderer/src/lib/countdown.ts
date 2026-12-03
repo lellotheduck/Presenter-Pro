@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { CountdownState } from '@shared/types'
 
 let state: CountdownState | null = null
-let offset = 0 // Uhr-Unterschied zum Presenter-Pro-Rechner (falls OBS auf anderem Rechner)
+let offset = 0 // Uhr-Unterschied zum StageDeck-Rechner (falls OBS auf anderem Rechner)
 const listeners = new Set<() => void>()
 
 export function setCountdownState(s: CountdownState): void {

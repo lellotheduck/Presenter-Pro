@@ -28,7 +28,7 @@ export function App() {
 
   useEffect(() => {
     if (!window.api) {
-      setError('Diese Seite muss in der Presenter-Pro-App geöffnet werden.')
+      setError('Diese Seite muss in der StageDeck-App geöffnet werden.')
       return
     }
     init().catch((e: Error) => setError(e.message))
@@ -82,7 +82,7 @@ export function App() {
   return (
     <div className={`app platform-${window.api?.platform}`}>
       <header className="topbar">
-        <div className="brand">Presenter-Pro</div>
+        <div className="brand">StageDeck</div>
         <nav className="tabs">
           <button className={`tab-live ${view === 'show' ? 'active' : ''}`} onClick={() => setView('show')} title="Ablauf zusammenstellen und live präsentieren">
             <span className="tab-icon">▶︎</span> Ablauf & Live

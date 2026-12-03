@@ -50,9 +50,9 @@ function licenseText(dir) {
 }
 
 const names = [...new Set([...BUNDLED, ...prodTree()])].sort((a, b) => a.localeCompare(b))
-let md = `# Drittanbieter-Software in Presenter-Pro
+let md = `# Drittanbieter-Software in StageDeck
 
-Presenter-Pro enthält die folgenden Bausteine anderer Autorinnen und Autoren. Ihre Lizenzen gelten unverändert weiter.
+StageDeck enthält die folgenden Bausteine anderer Autorinnen und Autoren. Ihre Lizenzen gelten unverändert weiter.
 Diese Datei wird beim Build automatisch erzeugt (\`scripts/licenses.mjs\`).
 
 | Paket | Version | Lizenz |
@@ -76,10 +76,11 @@ md += `
 Electron enthält außerdem Chromium und weitere Komponenten; deren Lizenzen liegen dem Programm bei
 (\`LICENSES.chromium.html\`, \`LICENSE.electron.txt\`).
 
-**FFmpeg** (GPL-3.0) wird als eigenständiges Programm mitgeliefert und von Presenter-Pro nur aufgerufen.
-Den Quellcode von FFmpeg erhalten Sie unter https://ffmpeg.org/download.html; die Bauinformationen des
-enthaltenen Programms stehen unten im Abschnitt „ffmpeg-static“. Auf Anfrage stellen wir den entsprechenden
-Quellcode drei Jahre lang auch selbst zur Verfügung (siehe RECHTLICHES.md).
+**FFmpeg** (GPL-3.0) wird als eigenständiges Programm mitgeliefert und von StageDeck nur aufgerufen.
+Der FFmpeg-Quellcode liegt jedem Release auf der Projektseite bei (ffmpeg-quellcode-*.tar.*) und ist unter
+https://ffmpeg.org/download.html erhältlich; die Bauinformationen des enthaltenen Programms stehen unten im
+Abschnitt „ffmpeg-static“. Auf Anfrage stellen wir den entsprechenden Quellcode mindestens drei Jahre lang
+auch selbst zur Verfügung (siehe RECHTLICHES.md).
 
 **Lutherbibel 1912** (xmlbible-lut1912): gemeinfrei, Datensatz unter CC0-1.0.
 

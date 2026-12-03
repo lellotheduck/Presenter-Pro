@@ -94,7 +94,7 @@ export function SettingsView() {
             }}
           >
             <strong>🖥 Eigenständig (ohne OBS)</strong>
-            <span>Presenter-Pro steuert Beamer und Bildschirme selbst. Mit den Szenen-Knöpfen im Live-Bereich wählst du, was zu sehen ist: Vollbild, Bibelstelle, Bauchbinde, Countdown, Noten …</span>
+            <span>StageDeck steuert Beamer und Bildschirme selbst. Mit den Szenen-Knöpfen im Live-Bereich wählst du, was zu sehen ist: Vollbild, Bibelstelle, Bauchbinde, Countdown, Noten …</span>
           </button>
           <button
             className={`mode-option ${s.mode === 'obs' ? 'selected' : ''}`}
@@ -105,7 +105,7 @@ export function SettingsView() {
             }}
           >
             <strong>🎬 Über OBS steuern</strong>
-            <span>Presenter-Pro liefert jeden Baustein einzeln (Liedtext, Bibelstelle, Noten, Folien, Countdown). In OBS entscheidest du, was gesendet wird.</span>
+            <span>StageDeck liefert jeden Baustein einzeln (Liedtext, Bibelstelle, Noten, Folien, Countdown). In OBS entscheidest du, was gesendet wird.</span>
           </button>
         </div>
         {s.mode === 'obs' && (
@@ -198,7 +198,7 @@ export function SettingsView() {
 
         <h4>NDI</h4>
         <p className="hint">
-          Mit NDI kommen die Bausteine ohne Browserquelle als eigene Videoquellen ins Netzwerk, z. B. „Presenter-Pro – Liedtext“. Sie erscheinen in OBS
+          Mit NDI kommen die Bausteine ohne Browserquelle als eigene Videoquellen ins Netzwerk, z. B. „StageDeck – Liedtext“. Sie erscheinen in OBS
           (mit dem Plugin <b>DistroAV</b>), vMix, Resolume, NDI Studio Monitor und auf anderen Rechnern. Benötigt die kostenlosen <b>NDI Tools</b> (ndi.video).
         </p>
         <p>
@@ -306,7 +306,7 @@ export function SettingsView() {
       <section className="card">
         <h3>Stream Deck & Fernsteuerung</h3>
         <p className="hint">
-          <b>Elgato-Software:</b> Das Presenter-Pro-Plugin installieren (Datei <code>Presenter-Pro.streamDeckPlugin</code> aus dem Download doppelklicken) – dann gibt es fertige Tasten für Weiter, Zurück, Schwarz usw. mit Anzeige der aktuellen Folie.
+          <b>Elgato-Software:</b> Das StageDeck-Plugin installieren (Datei <code>StageDeck.streamDeckPlugin</code> aus dem Download doppelklicken) – dann gibt es fertige Tasten für Weiter, Zurück, Schwarz usw. mit Anzeige der aktuellen Folie.
           Ohne Plugin: Aktion <i>„Website“</i> mit Häkchen <i>„Im Hintergrund GET-Anfrage senden“</i> und eine der Adressen unten – oder Aktion <i>„Hotkey“</i> mit den Tastenkürzeln weiter unten.
         </p>
         <p className="hint"><b>Bitfocus Companion:</b> Modul „Generic HTTP“ → GET-Anfrage auf die Adressen unten.</p>
@@ -374,13 +374,13 @@ function AboutCard() {
   useEffect(() => void window.api!.appInfo().then(setInfo), [])
   return (
     <section className="card about-card">
-      <h3>Über Presenter-Pro</h3>
+      <h3>Über StageDeck</h3>
       <p>
         <b>Version {info?.version}</b> <span className="muted">· {info?.platform === 'darwin' ? 'macOS' : info?.platform === 'win32' ? 'Windows' : info?.platform} {info?.arch} · Electron {info?.electron}</span>
       </p>
       <p className="hint">{ABOUT.copyright} · Lizenz: {ABOUT.license}</p>
       <p className="hint">
-        Dieses Programm wird ohne Gewähr bereitgestellt. Presenter-Pro arbeitet vollständig auf diesem Rechner und sendet keine Daten an die Entwickler.
+        Dieses Programm wird ohne Gewähr bereitgestellt. StageDeck arbeitet vollständig auf diesem Rechner und sendet keine Daten an die Entwickler.
       </p>
       <div className="row gap wrap">
         <button className="small" onClick={() => void window.api!.openLegal('LICENSE.txt')}>Lizenz</button>
@@ -391,14 +391,14 @@ function AboutCard() {
       </div>
       <p className="hint small-text">
         NDI® ist eine eingetragene Marke der Vizrt NDI AB (ndi.video). OBS Studio, Stream Deck (Elgato/Corsair), Bitfocus Companion, Nextcloud, Dante (Audinate) und Chameye sind Marken ihrer
-        jeweiligen Inhaber. Presenter-Pro steht in keiner Verbindung zu diesen Herstellern. Enthält FFmpeg (GPL-3.0) und die Lutherbibel 1912 (gemeinfrei).
+        jeweiligen Inhaber. StageDeck steht in keiner Verbindung zu diesen Herstellern. Enthält FFmpeg (GPL-3.0) und die Lutherbibel 1912 (gemeinfrei).
       </p>
     </section>
   )
 }
 
 /** Angaben zu Urheber und Lizenz (vor der Veröffentlichung festlegen) */
-export const ABOUT = { copyright: '© 2026 [HERAUSGEBER]', license: '[LIZENZ]' }
+export const ABOUT = { copyright: '© 2026 Leonell Dück', license: 'MIT' }
 
 function UrlRow({ label, url, copy }: { label: string; url: string; copy: (t: string) => void }) {
   return (

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { PhotoBlock } from '../components/PhotoBlock'
 import { hashParams, httpBase, useLiveSocket } from '../lib/useLiveSocket'
 
-/** Eigene Ausgabe für das Kamera-Foto (OBS-Link /obs/foto, NDI „Presenter-Pro – Kamera-Foto“) */
+/** Eigene Ausgabe für das Kamera-Foto (OBS-Link /obs/foto, NDI „StageDeck – Kamera-Foto“) */
 export function PhotoPage() {
   const { obs } = useLiveSocket()
   const params = hashParams()

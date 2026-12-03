@@ -167,7 +167,7 @@ export function songToOpenLyrics(song: Song): string {
 
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    `<song xmlns="http://openlyrics.info/namespace/2009/song" version="0.9" createdIn="Presenter-Pro" modifiedIn="Presenter-Pro" modifiedDate="${esc(song.updatedAt)}">\n` +
+    `<song xmlns="http://openlyrics.info/namespace/2009/song" version="0.9" createdIn="StageDeck" modifiedIn="StageDeck" modifiedDate="${esc(song.updatedAt)}">\n` +
     `  <properties>\n${props.join('\n')}\n  </properties>\n` +
     `  <lyrics>\n${verses}\n  </lyrics>\n</song>\n`
   )

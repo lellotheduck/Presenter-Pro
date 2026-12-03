@@ -231,10 +231,10 @@ function handle(req: IncomingMessage, res: ServerResponse): void {
 
 function indexPage(): string {
   const b = baseUrl()
-  return `<!doctype html><meta charset="utf-8"><title>Presenter-Pro</title>
+  return `<!doctype html><meta charset="utf-8"><title>StageDeck</title>
 <style>body{font-family:-apple-system,Helvetica,sans-serif;background:#16181d;color:#e8e8ea;max-width:720px;margin:40px auto;padding:0 16px;line-height:1.5}
 code{background:#262a33;padding:2px 6px;border-radius:4px}a{color:#7aa7ff}</style>
-<h1>Presenter-Pro</h1>
+<h1>StageDeck</h1>
 <h2>OBS-Browserquelle</h2>
 <p>Einzelne Bausteine (jeweils eigene Browserquelle): ${BLOCKS.map((x) => `<br>${x.label}: <a href="/obs/${x.id}">${b}/obs/${x.id}</a>`).join('')}</p>
 <p>Ausgabe: <a href="/output">${b}/output</a><br>Transparent (z. B. Bauchbinde): <code>${b}/output?transparent=1</code><br>Countdown (eigene Quelle): <a href="/countdown">${b}/countdown</a> · transparent: <code>${b}/countdown?transparent=1</code><br>Bühnenansicht mit Notizen: <a href="/stage">${b}/stage</a></p>

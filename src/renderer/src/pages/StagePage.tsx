@@ -44,7 +44,7 @@ export function StagePage() {
           </div>
         )}
       </div>
-      {!connected && <div className="stage-offline">Keine Verbindung zu Presenter-Pro …</div>}
+      {!connected && <div className="stage-offline">Keine Verbindung zu StageDeck …</div>}
     </div>
   )
 }

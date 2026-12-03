@@ -1,5 +1,5 @@
-// Stream-Deck-Plugin (Elgato SDK v2, Node.js) für Presenter-Pro.
-// Verbindet sich per WebSocket mit Presenter-Pro und schickt Befehle; zeigt Folienstand auf den Tasten.
+// Stream-Deck-Plugin (Elgato SDK v2, Node.js) für StageDeck.
+// Verbindet sich per WebSocket mit StageDeck und schickt Befehle; zeigt Folienstand auf den Tasten.
 import WebSocket from 'ws'
 
 interface Settings { scene?: string; minutes?: string; position?: string; host?: string; port?: string }

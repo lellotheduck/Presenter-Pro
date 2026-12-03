@@ -1,4 +1,4 @@
-# Presenter-Pro
+# StageDeck
 
 Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen aus ProPresenter und OBS:
 
@@ -16,25 +16,43 @@ Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen
 
 ---
 
+## Download
+
+Die aktuelle Version gibt es auf der Release-Seite, ohne GitHub-Konto:
+**https://github.com/lellotheduck/Presenter-Pro/releases/latest**
+
+| System | Datei |
+|---|---|
+| macOS (Apple Silicon, M1–M4) | `StageDeck-Mac.dmg` |
+| Windows 10/11 (64 Bit) | `StageDeck-Windows-Setup.exe` |
+| Stream-Deck-Plugin | `StageDeck.streamDeckPlugin` |
+
+Prüfsummen: `SHA256SUMS.txt`. Kurzanleitung: [ANLEITUNG.md](ANLEITUNG.md).
+
+## Lizenz und rechtliche Hinweise
+
+StageDeck © 2026 Leonell Dück, veröffentlicht unter der [MIT-Lizenz](LICENSE).
+Software anderer Hersteller: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [Datenschutz](DATENSCHUTZ.md) · [Rechtliche Hinweise](RECHTLICHES.md) · [Änderungen](CHANGELOG.md)
+
 ## Installation unter Windows
 
-Unter **Actions** (letzter Lauf → *Artifacts* → „Presenter-Pro-Windows“) oder unter **Releases** `Presenter-Pro-Setup-x.y.z.exe` herunterladen und starten.
+Von der [Release-Seite](https://github.com/lellotheduck/Presenter-Pro/releases/latest) `StageDeck-Windows-Setup.exe` herunterladen und starten.
 Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“ an, weil die App nicht signiert ist. Dann auf **Weitere Informationen → Trotzdem ausführen** klicken.
 
 ## Installation (Mac mit Apple Silicon M1–M4)
 
-1. Unter **Actions** (letzter erfolgreicher Lauf → *Artifacts*) oder unter **Releases** die Datei `Presenter-Pro-x.y.z-arm64.dmg` herunterladen.
-2. DMG öffnen und Presenter-Pro in den Programme-Ordner ziehen.
-3. **Erster Start:** Die App ist nicht bei Apple beglaubigt, dafür wäre ein kostenpflichtiges Entwicklerkonto nötig. macOS meldet deshalb „Presenter-Pro nicht geöffnet“.
-   - Auf **Fertig** klicken, dann **Systemeinstellungen → Datenschutz & Sicherheit** öffnen, ganz nach unten scrollen und bei „Presenter-Pro wurde blockiert“ auf **Dennoch öffnen** klicken.
+1. Von der [Release-Seite](https://github.com/lellotheduck/Presenter-Pro/releases/latest) die Datei `StageDeck-Mac.dmg` herunterladen.
+2. DMG öffnen und StageDeck in den Programme-Ordner ziehen.
+3. **Erster Start:** Die App ist nicht bei Apple beglaubigt, dafür wäre ein kostenpflichtiges Entwicklerkonto nötig. macOS meldet deshalb „StageDeck nicht geöffnet“.
+   - Auf **Fertig** klicken, dann **Systemeinstellungen → Datenschutz & Sicherheit** öffnen, ganz nach unten scrollen und bei „StageDeck wurde blockiert“ auf **Dennoch öffnen** klicken.
    - Oder einmal im Terminal:
      ```bash
-     xattr -cr /Applications/Presenter-Pro.app
+     xattr -cr /Applications/StageDeck.app
      ```
 
 ## Erste Schritte
 
-1. **Einstellungen → Bibliothek:** Ordner wählen, z. B. `~/Nextcloud/Presenter-Pro`. Lieder, Ereignisse und Szenen liegen dort als Dateien und werden von der Nextcloud-App synchronisiert.
+1. **Einstellungen → Bibliothek:** Ordner wählen, z. B. `~/Nextcloud/StageDeck`. Lieder, Ereignisse und Szenen liegen dort als Dateien und werden von der Nextcloud-App synchronisiert.
 2. **Lieder:** Lieder anlegen oder importieren. Abschnitte mit `[Strophe 1]`, `[Refrain]` usw. markieren; eine Leerzeile beginnt eine neue Folie. Speichern mit ⌘S.
 3. **Ablauf:** Mit ＋ ein Ereignis anlegen (z. B. „Gottesdienst 06.12.“) und Elemente hinzufügen. Notizen pro Element eintragen.
 4. **Präsentieren** (oben rechts): Bildschirm für Beamer und optional für die Bühnenansicht wählen.
@@ -59,12 +77,12 @@ Standard: `Ctrl+Alt+→` weiter, `Ctrl+Alt+←` zurück, `Ctrl+Alt+↓/↑` näc
 
 Unter *Einstellungen → Betriebsart*:
 
-**🖥 Eigenständig (ohne OBS):** Presenter-Pro steuert Beamer und Bildschirme selbst. Im Live-Bereich wählst du mit den **Szenen-Knöpfen** (oder Tasten 1–9), was zu sehen ist: Vollbild, Bibelstelle, Bauchbinde, Countdown, Noten … Elemente mit eigener Szene im Ablauf (z. B. Bibelstellen) schalten automatisch um.
+**🖥 Eigenständig (ohne OBS):** StageDeck steuert Beamer und Bildschirme selbst. Im Live-Bereich wählst du mit den **Szenen-Knöpfen** (oder Tasten 1–9), was zu sehen ist: Vollbild, Bibelstelle, Bauchbinde, Countdown, Noten … Elemente mit eigener Szene im Ablauf (z. B. Bibelstellen) schalten automatisch um.
 
-**🎬 Über OBS steuern:** Presenter-Pro liefert jeden Baustein einzeln, und OBS entscheidet, was gesendet wird. Dazu wählst du, wo OBS läuft:
+**🎬 Über OBS steuern:** StageDeck liefert jeden Baustein einzeln, und OBS entscheidet, was gesendet wird. Dazu wählst du, wo OBS läuft:
 - **OBS auf diesem Mac:** Browserquellen mit `http://127.0.0.1:5055/obs/…`
 - **OBS auf anderem Rechner:** Browserquellen mit der Netzwerk-Adresse dieses Macs. Die Freigabe im Netzwerk wird automatisch eingeschaltet.
-- **Über NDI:** Jeder Baustein wird als NDI-Quelle „Presenter-Pro – …“ gesendet und automatisch eingeschaltet.
+- **Über NDI:** Jeder Baustein wird als NDI-Quelle „StageDeck – …“ gesendet und automatisch eingeschaltet.
 
 Oben erscheint dann statt „Szenen“ der Bereich **🎬 OBS-Ausgaben** mit allen Links bzw. NDI-Namen, Layout, Transparenz und einer Anleitung. Rot markiert ist, welcher Baustein gerade live ist. Auch im Live-Bereich siehst du, welche Bausteine gerade Inhalt liefern. Der Ton geht per Dante über die *Dante Virtual Soundcard* (siehe *Einstellungen → Ton*).
 
@@ -78,7 +96,7 @@ Mit etwas Abstand folgen die Bereiche zum Pflegen: **♪ Lieder**, **𝄞 Noten*
 Für eine **Netzwerk-Kamera (PTZ)**, die per IP gesteuert wird:
 - **3 Knöpfe** fahren die Kamera in die 3 gespeicherten Positionen **Kanzel**, **Chor** und **Alles** (Preset 1, 2, 3 in der Kamera).
 - **„📸 Foto → OBS“** nimmt ein Standbild auf und gibt es an OBS weiter. Dafür gibt es zwei Wege, beide sind gleichzeitig aktiv:
-  1. **Bilddatei (empfohlen, am robustesten):** Jedes gesendete Foto wird als feste Datei gespeichert, voreingestellt `Dokumente/Presenter-Pro OBS/aktuell.jpg`. In OBS: **Quellen → ＋ → Bild** → diese Datei wählen. OBS lädt das Bild automatisch neu, sobald sich die Datei ändert (nach spätestens ca. 1 Sekunde). Die Datei wird in einem Schritt ausgetauscht, OBS sieht also nie ein halbes Bild. Der Ordner ist wählbar, z. B. ein freigegebener Netzwerkordner, falls OBS später auf einem anderen Rechner läuft.
+  1. **Bilddatei (empfohlen, am robustesten):** Jedes gesendete Foto wird als feste Datei gespeichert, voreingestellt `Dokumente/StageDeck OBS/aktuell.jpg`. In OBS: **Quellen → ＋ → Bild** → diese Datei wählen. OBS lädt das Bild automatisch neu, sobald sich die Datei ändert (nach spätestens ca. 1 Sekunde). Die Datei wird in einem Schritt ausgetauscht, OBS sieht also nie ein halbes Bild. Der Ordner ist wählbar, z. B. ein freigegebener Netzwerkordner, falls OBS später auf einem anderen Rechner läuft.
   2. **Browserquelle:** `http://127.0.0.1:5055/obs/foto` (1920 × 1080). Neue Fotos erscheinen sofort mit Überblendung. Auf einem anderen Rechner verwendest du die Netzwerk-Adresse. Auf Wunsch geht es auch per NDI.
 - **„👁 Live-Kontrolle“** zeigt das Live-Bild der Kamera kurz im Vollbild. Esc, ein Klick oder erneutes Drücken schließt es wieder.
 - Szenen und Stream steuerst du in OBS. Die Kamera wird bewusst **nicht per Tastenkürzel** gesteuert.
@@ -117,7 +135,7 @@ Alternativ geht auch eine **USB-Kamera** am Rechner. Fotos werden in der Bibliot
 Bereich **♫ Liederlisten** (oben neben „Ablauf & Live“):
 - **Im Vorfeld zusammenstellen:** Liste anlegen (z. B. „Lobpreis 7.12.“), mit **＋ Lied hinzufügen** Lieder auswählen (das Fenster bleibt offen, auch nach Mappe/Nummer), per Drag & Drop sortieren.
 - **Abspielen:** ◀ Folie / Folie ▶ (auch Pfeiltasten ← →, Leertaste), ⏮ Lied / Lied ⏭ (Pfeiltasten ↑ ↓). Ein Klick auf eine Folie springt dorthin, ▶ bei einem Lied startet es. Mit „Text ausblenden“ (Taste C) blendest du den Text aus.
-- Die Liederliste läuft auf einer **eigenen Ausgabe**, unabhängig vom Ablauf: OBS-Link `http://127.0.0.1:5055/obs/liederliste`, auf Wunsch auch als NDI-Quelle „Presenter-Pro – Liederliste“. So kann in OBS der Liedtext laufen, während der Beamer etwas anderes zeigt. Layout und Transparenz stellst du unter *OBS-Ausgaben → Liederliste* ein (Standard: Bauchbinde, transparent).
+- Die Liederliste läuft auf einer **eigenen Ausgabe**, unabhängig vom Ablauf: OBS-Link `http://127.0.0.1:5055/obs/liederliste`, auf Wunsch auch als NDI-Quelle „StageDeck – Liederliste“. So kann in OBS der Liedtext laufen, während der Beamer etwas anderes zeigt. Layout und Transparenz stellst du unter *OBS-Ausgaben → Liederliste* ein (Standard: Bauchbinde, transparent).
 - **In den Ablauf übernehmen** fügt alle Lieder der Liste als Elemente in den aktuellen Ablauf ein.
 - Stream Deck: Tasten „Liederliste: Weiter / Zurück / Nächstes Lied / Voriges Lied / Text aus“. API: `/api/liste/weiter`, `/api/liste/zurueck`, `/api/liste/naechstes-lied`, `/api/liste/voriges-lied`, `/api/liste/lied/3`, `/api/liste/aus`
 - Die Listen liegen in der Bibliothek unter `Liederlisten/` und werden mit Nextcloud synchronisiert.
@@ -221,14 +239,14 @@ Jeder Baustein hat einen **eigenen Link**. Du legst in OBS je eine **Browserquel
 
 - Ein Baustein zeigt nur etwas, wenn gerade **passender Inhalt live** ist. Läuft z. B. eine Bibelstelle, bleibt der Liedtext-Link leer.
 - Unter *Einstellungen → OBS & NDI* wählst du pro Baustein das **Layout** (Szene) und ob er **transparent** ist. Der Link in OBS bleibt dabei gleich.
-- **NDI:** Pro Baustein einschaltbar. Er erscheint dann als NDI-Quelle „Presenter-Pro – Liedtext“ usw. im Netzwerk, z. B. in OBS mit dem Plugin *DistroAV*, in vMix oder im NDI Studio Monitor. Dafür müssen die kostenlosen **NDI Tools** installiert sein (ndi.video).
+- **NDI:** Pro Baustein einschaltbar. Er erscheint dann als NDI-Quelle „StageDeck – Liedtext“ usw. im Netzwerk, z. B. in OBS mit dem Plugin *DistroAV*, in vMix oder im NDI Studio Monitor. Dafür müssen die kostenlosen **NDI Tools** installiert sein (ndi.video).
 - **Dante** überträgt Ton, kein Bild. Mit der *Dante Virtual Soundcard* oder *Dante Via* erscheint Dante auf dem Mac als Audiogerät. Unter *Einstellungen → Ton (Dante)* legst du fest, dass der Ton von Videos aus den Ausgabefenstern dorthin geht.
 
 Die alten Adressen (`/output`, `/output?transparent=1`, `/countdown`) funktionieren weiterhin.
 
 ## Stream Deck
 
-**Elgato-Software (empfohlen):** `Presenter-Pro.streamDeckPlugin` aus dem Download doppelklicken. Danach gibt es die Kategorie *Presenter-Pro* mit den Tasten Weiter, Zurück, Nächstes/Voriges Element, Schwarzbild, Text aus, Leeren, Szene und Countdown. Die Weiter-Taste zeigt die aktuelle Foliennummer an.
+**Elgato-Software (empfohlen):** `StageDeck.streamDeckPlugin` aus dem Download doppelklicken. Danach gibt es die Kategorie *StageDeck* mit den Tasten Weiter, Zurück, Nächstes/Voriges Element, Schwarzbild, Text aus, Leeren, Szene und Countdown. Die Weiter-Taste zeigt die aktuelle Foliennummer an.
 
 **Ohne Plugin:** Aktion *Website* mit „GET-Anfrage im Hintergrund“ und einer API-Adresse (siehe unten). Alternativ Aktion *Hotkey* mit einem globalen Tastenkürzel.
 
@@ -279,4 +297,4 @@ Aufbau:
 - `src/shared/`: Typen, Liedformate, Folienlogik
 - `streamdeck/`: Stream-Deck-Plugin (Elgato SDK v2)
 
-Jeder Push auf `main` baut über GitHub Actions automatisch die Mac-App. Ein Tag `v*` erstellt zusätzlich ein Release.
+Jeder Push auf `main` baut über GitHub Actions automatisch die Mac- und Windows-App (als *Artifacts*, nur mit GitHub-Konto). Ein Versions-Tag `v*` (z. B. `v1.0.0`) erstellt zusätzlich ein öffentliches Release mit Prüfsummen, Lizenzhinweisen und FFmpeg-Quellcode.

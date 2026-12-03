@@ -119,7 +119,7 @@ class Sender {
     url: string
   ) {
     const label = BLOCKS.find((b) => b.id === block)?.label ?? block
-    this.inst = ndi.sendCreate({ p_ndi_name: `Presenter-Pro – ${label}`, p_groups: null, clock_video: false, clock_audio: false })
+    this.inst = ndi.sendCreate({ p_ndi_name: `StageDeck – ${label}`, p_groups: null, clock_video: false, clock_audio: false })
     if (!this.inst) throw new Error('NDI-Sender konnte nicht erstellt werden.')
     this.win = new BrowserWindow({
       width: W,

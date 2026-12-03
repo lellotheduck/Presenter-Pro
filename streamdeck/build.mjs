@@ -1,4 +1,4 @@
-// Baut das Stream-Deck-Plugin und packt es als Presenter-Pro.streamDeckPlugin (ZIP)
+// Baut das Stream-Deck-Plugin und packt es als StageDeck.streamDeckPlugin (ZIP)
 import { build } from 'esbuild'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
@@ -18,7 +18,7 @@ await build({
 })
 const dist = join(here, 'dist')
 mkdirSync(dist, { recursive: true })
-const out = join(dist, 'Presenter-Pro.streamDeckPlugin')
+const out = join(dist, 'StageDeck.streamDeckPlugin')
 rmSync(out, { force: true })
 execFileSync('zip', ['-r', '-q', out, 'com.presenterpro.remote.sdPlugin', '-x', '*.DS_Store'], { cwd: here })
 console.log('Erstellt:', out)

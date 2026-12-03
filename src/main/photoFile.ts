@@ -1,11 +1,14 @@
 // Foto für OBS als feste Bilddatei: OBS zeigt sie mit einer normalen Bildquelle an und lädt sie bei Änderung neu.
 import { app } from 'electron'
-import { copyFileSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { getSettings } from './settings'
 
 export function defaultPhotoFileFolder(): string {
-  return join(app.getPath('documents'), 'Presenter-Pro OBS')
+  // Frühere Installationen behalten ihren Ordner, damit die OBS-Bildquelle weiter passt
+  const old = join(app.getPath('documents'), 'Presenter-Pro OBS')
+  const neu = join(app.getPath('documents'), 'StageDeck OBS')
+  return existsSync(old) && !existsSync(neu) ? old : neu
 }
 
 /** Vollständiger Pfad der Datei für OBS */

@@ -418,7 +418,7 @@ export function PhotoView() {
           </div>
           <p className="hint">In OBS als Browserquelle (1920 × 1080). Neue Fotos erscheinen sofort mit Überblendung; „Darstellung“ (oben) gilt hier. Bei OBS auf anderem Rechner: Netzwerk-Adresse verwenden.</p>
           <label className="inline"><input type="checkbox" checked={block.transparent} onChange={(e) => void setBlock({ transparent: e.target.checked })} /> Transparenter Hintergrund</label>
-          <label className="inline"><input type="checkbox" checked={block.ndi} onChange={(e) => void setBlock({ ndi: e.target.checked })} /> Als NDI-Quelle „Presenter-Pro – Kamera-Foto“ senden</label>
+          <label className="inline"><input type="checkbox" checked={block.ndi} onChange={(e) => void setBlock({ ndi: e.target.checked })} /> Als NDI-Quelle „StageDeck – Kamera-Foto“ senden</label>
           {scenes.some((s) => s.id === 'foto') && settings!.mode !== 'obs' && (
             <button className={activeSceneId === 'foto' ? 'active' : ''} onClick={() => setScene('foto')}>
               {activeSceneId === 'foto' ? '✓ Foto ist auf dem Beamer' : 'Auf Beamer zeigen'}

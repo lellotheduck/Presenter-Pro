@@ -141,7 +141,7 @@ export function defaultSettings(libraryPath: string): Settings {
   return {
     libraryPath,
     storageMode: 'folder',
-    webdav: { url: '', username: '', remotePath: '/PresenterPro', hasPassword: false, autoSync: true },
+    webdav: { url: '', username: '', remotePath: '/StageDeck', hasPassword: false, autoSync: true },
     serverPort: 5055,
     allowNetwork: false,
     shortcutsEnabled: true,

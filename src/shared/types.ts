@@ -253,7 +253,7 @@ export interface Settings {
   shortcutsEnabled: boolean
   shortcuts: Shortcuts
   presentation: PresentationConfig
-  /** Betriebsart: eigenständig (Presenter-Pro steuert die Anzeige) oder über OBS (liefert nur Bausteine) */
+  /** Betriebsart: eigenständig (StageDeck steuert die Anzeige) oder über OBS (liefert nur Bausteine) */
   mode: 'standalone' | 'obs'
   /** Bei „über OBS“: wo läuft OBS bzw. wie kommen die Bausteine dorthin */
   obsTarget: 'local' | 'network' | 'ndi'
@@ -305,7 +305,7 @@ export interface CountdownConfig {
 /** Countdown-Zustand (läuft unabhängig von der Hauptausgabe) */
 export interface CountdownState {
   running: boolean
-  /** Zielzeitpunkt (ms seit 1970, Uhr des Presenter-Pro-Rechners) */
+  /** Zielzeitpunkt (ms seit 1970, Uhr des StageDeck-Rechners) */
   target: number | null
   serverNow: number
   config: CountdownConfig

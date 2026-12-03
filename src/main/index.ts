@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, screen, session, shell, systemPreferences } from 'electron'
-import { existsSync, mkdirSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
 import { join } from 'node:path'
 import type { DisplayInfo, PresentationConfig, RemoteCommand, Settings, SongImportOptions, StageInfo } from '@shared/types'
 import * as lib from './library'
@@ -33,7 +33,7 @@ function createMainWindow(): void {
     height: 920,
     minWidth: 1100,
     minHeight: 680,
-    title: 'Presenter-Pro',
+    title: 'StageDeck',
     backgroundColor: '#16181d',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     show: false,
@@ -76,7 +76,7 @@ function createPresentationWindow(displayId: number, page: 'output' | 'stage'): 
     frame: false,
     show: false,
     backgroundColor: '#000000',
-    title: page === 'output' ? 'Presenter-Pro – Ausgabe' : 'Presenter-Pro – Bühnenansicht',
+    title: page === 'output' ? 'StageDeck – Ausgabe' : 'StageDeck – Bühnenansicht',
     enableLargerThanScreen: true,
     hasShadow: false,
     skipTaskbar: true,
@@ -501,7 +501,7 @@ async function launchServer(): Promise<void> {
 function buildMenu(): void {
   const template: Electron.MenuItemConstructorOptions[] = [
     ...(process.platform === 'darwin'
-      ? [{ role: 'appMenu' as const, label: 'Presenter-Pro' }]
+      ? [{ role: 'appMenu' as const, label: 'StageDeck' }]
       : []),
     { role: 'fileMenu', label: 'Ablage' },
     { role: 'editMenu', label: 'Bearbeiten' },
@@ -516,7 +516,21 @@ function buildMenu(): void {
 
 // ------------------------------------------------------------------ Start
 
-app.setName('Presenter-Pro')
+app.setName('StageDeck')
+
+// Umbenennung „Presenter-Pro“ → „StageDeck“: vorhandene Einstellungen einmalig übernehmen
+// (gespeicherte Passwörter müssen danach einmal neu eingegeben werden, da der Schlüsselbund-Eintrag neu ist)
+try {
+  const oldDir = join(app.getPath('appData'), 'Presenter-Pro')
+  const newDir = app.getPath('userData')
+  if (existsSync(join(oldDir, 'settings.json')) && !existsSync(join(newDir, 'settings.json'))) {
+    mkdirSync(newDir, { recursive: true })
+    for (const f of ['settings.json', 'sync-state.json']) if (existsSync(join(oldDir, f))) cpSync(join(oldDir, f), join(newDir, f))
+    for (const d of ['bibles', 'cache']) if (existsSync(join(oldDir, d))) cpSync(join(oldDir, d), join(newDir, d), { recursive: true })
+  }
+} catch (e) {
+  console.warn('Übernahme der alten Einstellungen fehlgeschlagen:', e)
+}
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
