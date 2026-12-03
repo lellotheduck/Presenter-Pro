@@ -77,7 +77,9 @@ Mit etwas Abstand folgen die Bereiche zum Pflegen: **♪ Lieder**, **𝄞 Noten*
 
 Für eine **Netzwerk-Kamera (PTZ)**, die per IP gesteuert wird:
 - **3 Knöpfe** fahren die Kamera in die 3 gespeicherten Positionen **Kanzel**, **Chor** und **Alles** (Preset 1, 2, 3 in der Kamera).
-- **„📸 Foto → OBS“** nimmt ein Standbild auf und sendet es an den eigenen Link `http://127.0.0.1:5055/obs/foto`. Den bindest du in OBS in eine Szene ein (Browserquelle 1920 × 1080, auf Wunsch auch per NDI).
+- **„📸 Foto → OBS“** nimmt ein Standbild auf und gibt es an OBS weiter. Dafür gibt es zwei Wege, beide sind gleichzeitig aktiv:
+  1. **Bilddatei (empfohlen, am robustesten):** Jedes gesendete Foto wird als feste Datei gespeichert, voreingestellt `Dokumente/Presenter-Pro OBS/aktuell.jpg`. In OBS: **Quellen → ＋ → Bild** → diese Datei wählen. OBS lädt das Bild automatisch neu, sobald sich die Datei ändert (nach spätestens ca. 1 Sekunde). Die Datei wird in einem Schritt ausgetauscht, OBS sieht also nie ein halbes Bild. Der Ordner ist wählbar, z. B. ein freigegebener Netzwerkordner, falls OBS später auf einem anderen Rechner läuft.
+  2. **Browserquelle:** `http://127.0.0.1:5055/obs/foto` (1920 × 1080). Neue Fotos erscheinen sofort mit Überblendung. Auf einem anderen Rechner verwendest du die Netzwerk-Adresse. Auf Wunsch geht es auch per NDI.
 - **„👁 Live-Kontrolle“** zeigt das Live-Bild der Kamera kurz im Vollbild. Esc, ein Klick oder erneutes Drücken schließt es wieder.
 - Szenen und Stream steuerst du in OBS. Die Kamera wird bewusst **nicht per Tastenkürzel** gesteuert.
 

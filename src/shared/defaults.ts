@@ -175,7 +175,7 @@ export function defaultSettings(libraryPath: string): Settings {
       liveUrl: '',
       openOnStart: false
     },
-    photo: { camera: '', width: 3840, height: 1920, countdown: 0, autoSend: true, display: 'contain', panSeconds: 60, keepOpen: false },
+    photo: { camera: '', width: 3840, height: 1920, countdown: 0, autoSend: true, display: 'contain', panSeconds: 60, keepOpen: false, fileOutput: { enabled: true, folder: '', fileName: 'aktuell.jpg' } },
     mode: 'standalone',
     obsTarget: 'local',
     obsBlocks: Object.fromEntries(BLOCKS.map((b) => [b.id, defaultBlockConfig(b.id)])) as Settings['obsBlocks'],

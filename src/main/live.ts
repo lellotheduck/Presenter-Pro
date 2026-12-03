@@ -2,6 +2,8 @@
 import type { CountdownState, PhotoState, LiveFrame, RawFrame, ResolvedLayer, StageInfo } from '@shared/types'
 import type { BlockConfig, BlockId } from '@shared/obs'
 import { getSettings } from './settings'
+import { writePhotoFile } from './photoFile'
+import { photoPath } from './photos'
 export type { RawFrame }
 
 
@@ -194,6 +196,14 @@ export function getPhoto(): PhotoState {
   return { ...photo, config: getSettings().photo }
 }
 export function setPhoto(p: Partial<typeof photo>): PhotoState {
+  // Neues Foto gesendet → auch als feste Bilddatei für OBS schreiben
+  if (p.name && p.visible !== false) {
+    try {
+      writePhotoFile(photoPath(p.name))
+    } catch {
+      /* Fehler wird in photoFileInfo gemeldet */
+    }
+  }
   photo = { ...photo, ...p }
   emit('photo', getPhoto())
   emit('status', getStatus())

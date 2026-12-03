@@ -5,6 +5,7 @@ import type {
 
 type Off = () => void
 
+export interface PhotoFileInfo { path: string; exists: boolean; updatedAt: string | null; error: string }
 export interface CamResult { ok: boolean; error?: string; message?: string }
 export interface CameraState { lastPreset: number; live: boolean; mini: boolean; presets: string[]; source: string }
 
@@ -26,6 +27,8 @@ export interface Api {
   onPhotoTaken(fn: (p: PhotoInfo) => void): Off
   savePhoto(bytes: Uint8Array, send: boolean): Promise<PhotoInfo>
   listPhotos(): Promise<PhotoInfo[]>
+  photoFileInfo(): Promise<PhotoFileInfo>
+  choosePhotoFileFolder(): Promise<PhotoFileInfo | null>
   getPhoto(): Promise<PhotoState>
   photoPath(name: string): Promise<string>
   sendPhoto(name: string): Promise<PhotoState>

@@ -6,6 +6,7 @@ import { cameraResolution, closeCamera, listCameras, onStream, openCamera, setPr
 import { usePhotoState } from '../lib/photo'
 import { mediaSrc, registerMedia, onMediaChange } from '../lib/media'
 import { PhotoBlock } from '../components/PhotoBlock'
+import type { PhotoFileInfo } from '../../../preload/api'
 import { ensureBase, getBase } from '../lib/media'
 
 /** Kamera-Foto: Bild aufnehmen (z. B. 360°-Kamera) und an einen eigenen OBS-Link senden */
@@ -19,6 +20,8 @@ export function PhotoView() {
   const [testMsg, setTestMsg] = useState<{ text: string; ok: boolean; presets?: string[] } | null>(null)
   const [camState, setCamState] = useState<{ lastPreset: number } | null>(null)
   const [snapTick, setSnapTick] = useState(0)
+  const [fileInfo, setFileInfo] = useState<PhotoFileInfo | null>(null)
+  const refreshFile = (): void => void window.api!.photoFileInfo().then(setFileInfo)
   const photo = usePhotoState()
   const [cams, setCams] = useState<MediaDeviceInfo[]>([])
   const [preview, setPreview] = useState(false)
@@ -45,7 +48,12 @@ export function PhotoView() {
     void listCameras().then(setCams).catch(() => {})
     const onTaken = (): void => void reload()
     window.addEventListener('photo-taken', onTaken)
-    const offTaken = window.api!.onPhotoTaken(() => void reload())
+    refreshFile()
+    const offTaken = window.api!.onPhotoTaken(() => {
+      void reload()
+      setTimeout(refreshFile, 300)
+    })
+    const offPhoto = window.api!.onPhoto(() => setTimeout(refreshFile, 300))
     const offCam = window.api!.onCameraState((st) => setCamState(st))
     void window.api!.cameraState().then(setCamState)
     const offMedia = onMediaChange(() => bump((x) => x + 1))
@@ -56,6 +64,7 @@ export function PhotoView() {
     return () => {
       window.removeEventListener('photo-taken', onTaken)
       offTaken()
+      offPhoto()
       offCam()
       offMedia()
       offStream()
@@ -375,12 +384,39 @@ export function PhotoView() {
         </div>
 
         <div className="card-lite">
-          <div className="box-title">OBS & NDI</div>
+          <div className="box-title">An OBS – Weg 1: Bilddatei (empfohlen)</div>
+          <label className="inline">
+            <input type="checkbox" checked={cfg.fileOutput.enabled} onChange={(e) => void save({ fileOutput: { ...cfg.fileOutput, enabled: e.target.checked } }).then(refreshFile)} /> Jedes gesendete Foto als feste Datei speichern
+          </label>
+          {cfg.fileOutput.enabled && (
+            <>
+              <div className="url-row">
+                <code className="grow">{fileInfo?.path ?? '…'}</code>
+                <button className="small" onClick={() => fileInfo && copy(fileInfo.path)}>Kopieren</button>
+              </div>
+              <div className="row gap wrap">
+                <button className="small" onClick={async () => { const r = await window.api!.choosePhotoFileFolder(); if (r) setFileInfo(r) }}>Ordner wählen …</button>
+                {fileInfo?.exists && <button className="small" onClick={() => void window.api!.showItem(fileInfo.path)}>Im Finder/Explorer zeigen</button>}
+              </div>
+              <div className={`small-text ${fileInfo?.error ? 'danger-text' : 'muted'}`}>
+                {fileInfo?.error ||
+                  (fileInfo?.exists ? `Zuletzt aktualisiert: ${fmt(fileInfo.updatedAt)}` : 'Die Datei entsteht beim ersten gesendeten Foto.')}
+              </div>
+              <p className="hint">
+                In OBS: <b>Quellen → ＋ → Bild</b> → diese Datei wählen. OBS lädt das Bild automatisch neu, sobald ein neues Foto gesendet wird – ohne Browser und ohne Verbindung.
+                Für OBS auf einem anderen Rechner: einen freigegebenen Netzwerkordner wählen.
+              </p>
+            </>
+          )}
+        </div>
+
+        <div className="card-lite">
+          <div className="box-title">An OBS – Weg 2: Browserquelle / NDI</div>
           <div className="url-row">
             <code className="grow">{link}</code>
             <button className="small" onClick={() => copy(link)}>Kopieren</button>
           </div>
-          <p className="hint">In OBS als Browserquelle (1920 × 1080). Zeigt immer das zuletzt gesendete Foto – unabhängig von allen anderen Ausgaben.</p>
+          <p className="hint">In OBS als Browserquelle (1920 × 1080). Neue Fotos erscheinen sofort mit Überblendung; „Darstellung“ (oben) gilt hier. Bei OBS auf anderem Rechner: Netzwerk-Adresse verwenden.</p>
           <label className="inline"><input type="checkbox" checked={block.transparent} onChange={(e) => void setBlock({ transparent: e.target.checked })} /> Transparenter Hintergrund</label>
           <label className="inline"><input type="checkbox" checked={block.ndi} onChange={(e) => void setBlock({ ndi: e.target.checked })} /> Als NDI-Quelle „Presenter-Pro – Kamera-Foto“ senden</label>
           {scenes.some((s) => s.id === 'foto') && settings!.mode !== 'obs' && (

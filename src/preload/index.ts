@@ -24,6 +24,8 @@ const api = {
   onPhotoTaken: on('photo:taken'),
   savePhoto: invoke('photo:save'),
   listPhotos: invoke('photo:list'),
+  photoFileInfo: invoke('photo:fileInfo'),
+  choosePhotoFileFolder: invoke('photo:fileFolder'),
   getPhoto: invoke('photo:get'),
   photoPath: invoke('photo:path'),
   sendPhoto: invoke('photo:send'),

@@ -24,7 +24,7 @@ export function getSettings(): Settings {
       webdav: { ...defaults.webdav, ...raw.webdav },
       shortcuts: { ...defaults.shortcuts, ...raw.shortcuts },
       presentation: { ...defaults.presentation, ...raw.presentation },
-      photo: { ...defaults.photo, ...raw.photo },
+      photo: { ...defaults.photo, ...raw.photo, fileOutput: { ...defaults.photo.fileOutput, ...raw.photo?.fileOutput } },
       camera: {
         ...defaults.camera,
         ...raw.camera,

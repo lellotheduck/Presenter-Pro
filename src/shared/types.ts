@@ -349,6 +349,8 @@ export interface PhotoConfig {
   panSeconds: number
   /** Kamera dauerhaft bereithalten (sofortige Aufnahme, Kamera bleibt an) */
   keepOpen: boolean
+  /** Foto zusätzlich als feste Bilddatei für eine OBS-Bildquelle schreiben */
+  fileOutput: { enabled: boolean; folder: string; fileName: string }
 }
 
 /** Aktuell gesendetes Foto */

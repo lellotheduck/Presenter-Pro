@@ -10,6 +10,7 @@ import { addCountdown, getCountdown, getPhoto, refreshCountdown, refreshPhoto, s
 import { importBibles, listBibles, lookup } from './bible'
 import * as sheets from './sheets'
 import * as photos from './photos'
+import { photoFileInfo, writePhotoFile } from './photoFile'
 import * as cam from './camera'
 import { setCameraHandler } from './server'
 import { ndiStatus, stopNdi, updateNdi } from './ndi'
@@ -259,7 +260,12 @@ function registerIpc(): void {
     let shortcutErrors: string[] = []
     if (patch.shortcuts || patch.shortcutsEnabled !== undefined) shortcutErrors = registerShortcuts()
     if (patch.countdown) refreshCountdown()
-    if (patch.photo) refreshPhoto()
+    if (patch.photo) {
+      refreshPhoto()
+      // Bilddatei gerade eingeschaltet → aktuelles Foto sofort hineinschreiben
+      const cur = getPhoto()
+      if (patch.photo.fileOutput?.enabled && !before.photo.fileOutput.enabled && cur.name) writePhotoFile(photos.photoPath(cur.name))
+    }
     if (patch.camera) {
       setCameraStatus(cam.cameraState())
       broadcastAll('camera:state', cam.cameraState())
@@ -296,6 +302,16 @@ function registerIpc(): void {
     return info
   })
   handle('photo:list', () => photos.listPhotos())
+  handle('photo:fileInfo', () => photoFileInfo())
+  handle('photo:fileFolder', async () => {
+    const r = await dialog.showOpenDialog(mainWindow!, { title: 'Ordner für die OBS-Bilddatei wählen', properties: ['openDirectory', 'createDirectory'] })
+    if (r.canceled || !r.filePaths[0]) return null
+    const s = getSettings()
+    saveSettings({ photo: { ...s.photo, fileOutput: { ...s.photo.fileOutput, folder: r.filePaths[0] } } })
+    const cur = getPhoto()
+    if (cur.name) writePhotoFile(photos.photoPath(cur.name))
+    return photoFileInfo()
+  })
   handle('photo:get', () => getPhoto())
   handle('photo:path', (name: string) => photos.photoPath(name))
   handle('photo:send', (name: string) => {
