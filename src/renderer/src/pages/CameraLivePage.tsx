@@ -11,6 +11,35 @@ export function CameraLivePage() {
   const [error, setError] = useState('')
   const [fps, setFps] = useState(0)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const stopRef = useRef(false)
+
+  const startSnapshots = (): void => {
+    setMode('snap')
+    let n = 0
+    const t0 = Date.now()
+    let last = 0
+    const next = (): void => {
+      if (stopRef.current) return
+      const wait = Math.max(0, 160 - (Date.now() - last))
+      if (wait > 0) return void setTimeout(next, wait)
+      last = Date.now()
+      const img = new Image()
+      const url = `/camera/snapshot?t=${Date.now()}`
+      img.onload = () => {
+        setSrc(url)
+        setError('')
+        n++
+        setFps(Math.round((n / ((Date.now() - t0) / 1000)) * 10) / 10)
+        next()
+      }
+      img.onerror = () => {
+        setError('Kein Bild von der Kamera – Adresse/Anmeldung prüfen.')
+        setTimeout(next, 1500)
+      }
+      img.src = url
+    }
+    next()
+  }
 
   useEffect(() => {
     document.body.style.background = '#000'
@@ -21,7 +50,6 @@ export function CameraLivePage() {
     }
     window.addEventListener('keydown', onKey)
     window.addEventListener('click', close)
-    let stop = false
     let stream: MediaStream | null = null
     void (async () => {
       const s = await api?.getSettings()
@@ -30,41 +58,17 @@ export function CameraLivePage() {
         setMode('usb')
         stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 } } }).catch((e: Error) => (setError(e.message), null))
         if (stream && videoRef.current) videoRef.current.srcObject = stream
-      } else if (s.camera.liveUrl) {
+      } else if (s.camera.liveUrl || s.camera.imageSource === 'auto' || s.camera.imageSource === 'rtsp') {
+        // Flüssiges Live-Bild (MJPEG aus RTSP oder eigener Adresse); bei Fehler auf Standbilder umschalten
         setMode('mjpeg')
         setSrc(`/camera/mjpeg?t=${Date.now()}`)
-      } else {
-        // Fortlaufende Standbilder: nächstes Bild laden, sobald das vorige da ist
-        setMode('snap')
-        let n = 0
-        const t0 = Date.now()
-        let last = 0
-        const next = (): void => {
-          if (stop) return
-          // höchstens ~6 Bilder pro Sekunde, um die Kamera nicht zu überlasten
-          const wait = Math.max(0, 160 - (Date.now() - last))
-          if (wait > 0) return void setTimeout(next, wait)
-          last = Date.now()
-          const img = new Image()
-          const url = `/camera/snapshot?t=${Date.now()}`
-          img.onload = () => {
-            setSrc(url)
-            setError('')
-            n++
-            setFps(Math.round((n / ((Date.now() - t0) / 1000)) * 10) / 10)
-            next()
-          }
-          img.onerror = () => {
-            setError('Kein Bild von der Kamera – Adresse/Anmeldung prüfen.')
-            setTimeout(next, 1500)
-          }
-          img.src = url
-        }
-        next()
+      }
+      if (s.camera.source !== 'usb' && !(s.camera.liveUrl || s.camera.imageSource === 'auto' || s.camera.imageSource === 'rtsp')) {
+        startSnapshots()
       }
     })()
     return () => {
-      stop = true
+      stopRef.current = true
       stream?.getTracks().forEach((t) => t.stop())
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('click', close)
@@ -73,7 +77,11 @@ export function CameraLivePage() {
 
   return (
     <div className="cam-live-page">
-      {mode === 'usb' ? <video ref={videoRef} autoPlay muted playsInline /> : src && <img src={src} onError={() => mode === 'mjpeg' && setError('Live-Stream nicht erreichbar.')} />}
+      {mode === 'usb' ? (
+        <video ref={videoRef} autoPlay muted playsInline />
+      ) : (
+        src && <img src={src} onError={() => mode === 'mjpeg' && startSnapshots()} />
+      )}
       <div className="cam-live-badge">● LIVE-KONTROLLE{mode === 'snap' && fps ? ` · ${fps} Bilder/s` : ''} · Esc oder Klick = schließen</div>
       {error && <div className="cam-live-error">{error}</div>}
     </div>

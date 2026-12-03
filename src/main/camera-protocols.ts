@@ -4,7 +4,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { createSocket } from 'node:dgram'
 import { Socket } from 'node:net'
 
-export type CameraProtocol = 'onvif' | 'visca-udp' | 'visca-tcp' | 'http'
+export type CameraProtocol = 'onvif' | 'visca-udp' | 'visca-udp-raw' | 'visca-tcp' | 'http'
 
 export interface CameraConn {
   host: string
@@ -198,6 +198,8 @@ export async function gotoPreset(c: CameraConn, preset: { number: number; token?
   switch (c.protocol) {
     case 'visca-udp':
       return sendUdp(c.host, c.port || 52381, viscaIpPacket(viscaRecall(preset.number)))
+    case 'visca-udp-raw':
+      return sendUdp(c.host, c.port || 1259, viscaRecall(preset.number))
     case 'visca-tcp':
       return sendTcp(c.host, c.port || 5678, viscaRecall(preset.number))
     case 'http': {

@@ -9,6 +9,7 @@ files:
   - package.json
 asarUnpack:
   - node_modules/koffi/**
+  - node_modules/ffmpeg-static/**
 extraResources:
   - from: resources/bibles
     to: bibles

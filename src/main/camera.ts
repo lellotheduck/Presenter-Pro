@@ -5,6 +5,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { gotoPreset, snapshot, onvifPresets, resetOnvifCache, camFetch, type CameraConn } from './camera-protocols'
 import { getCameraPassword, getSettings } from './settings'
 import { savePhoto, photoPath } from './photos'
+import { ffmpegPath, grabFrame, jpegSize, rtspWithAuth, streamMjpeg } from './ffmpeg'
 import { setPhoto } from './live'
 
 let miniWindow: BrowserWindow | null = null
@@ -28,6 +29,52 @@ function conn(): CameraConn {
   const c = getSettings().camera
   if (!c.host.trim()) throw new Error('Bitte zuerst die Adresse der Kamera eintragen (Kamera-Foto → Kamera).')
   return { host: c.host.trim(), port: c.port, protocol: c.protocol, username: c.username, password: getCameraPassword() }
+}
+
+// ------------------------------------------------------------------ Bild holen (ONVIF, RTSP oder Standbild-Adresse)
+
+let autoResolved: 'onvif' | 'rtsp' | null = null
+
+function rtspUrl(sub = false): string {
+  const s = getSettings().camera
+  const c = conn()
+  let url = (s.rtspUrl || 'rtsp://{host}:554/1').replace(/\{host\}/g, c.host)
+  // Für die Live-Vorschau den kleineren Zweitstream nehmen (…/1 → …/2), falls vorhanden
+  if (sub && /\/1$/.test(url)) url = url.replace(/\/1$/, '/2')
+  return rtspWithAuth(url, c.username, c.password)
+}
+
+function onvifConn(): CameraConn {
+  const s = getSettings().camera
+  const c = conn()
+  return { ...c, protocol: 'onvif', port: c.protocol === 'onvif' ? c.port : s.onvifPort || 80 }
+}
+
+/** Holt das Foto in bestmöglicher Qualität. „Automatisch“: RTSP-Hauptstream (volle Auflösung), sonst ONVIF. */
+export async function getImage(): Promise<{ buf: Buffer; via: string }> {
+  const s = getSettings().camera
+  switch (s.imageSource) {
+    case 'url':
+      return { buf: await snapshot(conn(), s.snapshotUrl), via: 'Standbild-Adresse' }
+    case 'onvif':
+      return { buf: await snapshot(onvifConn(), ''), via: 'ONVIF' }
+    case 'rtsp':
+      return { buf: await grabFrame(rtspUrl()), via: 'RTSP-Stream' }
+    default: {
+      const order: ('rtsp' | 'onvif')[] = autoResolved === 'onvif' || !ffmpegPath() ? ['onvif', 'rtsp'] : ['rtsp', 'onvif']
+      const errors: string[] = []
+      for (const way of order) {
+        try {
+          const buf = way === 'rtsp' ? await grabFrame(rtspUrl()) : await snapshot(onvifConn(), '')
+          autoResolved = way
+          return { buf, via: way === 'rtsp' ? 'RTSP-Stream' : 'ONVIF' }
+        } catch (e) {
+          errors.push(`${way.toUpperCase()}: ${(e as Error).message}`)
+        }
+      }
+      throw new Error(`Kein Bild von der Kamera. ${errors.join(' · ')}`)
+    }
+  }
 }
 
 export interface CamResult { ok: boolean; error?: string; message?: string }
@@ -62,7 +109,7 @@ export function capturePhoto(): Promise<CamResult> {
       hooks?.forwardPhoto() // USB-Kamera nimmt das Steuerfenster auf
       return 'Foto wird aufgenommen …'
     }
-    const img = await snapshot(conn(), s.camera.snapshotUrl)
+    const { buf: img } = await getImage()
     const info = savePhoto(img, img[0] === 0x89 ? 'png' : 'jpg')
     if (s.photo.autoSend) {
       const st = setPhoto({ name: info.name, url: hooks!.mediaUrl(photoPath(info.name)), takenAt: info.takenAt, visible: true })
@@ -76,17 +123,23 @@ export function capturePhoto(): Promise<CamResult> {
 export function testCamera(): Promise<CamResult & { presets?: string[] }> {
   return (async () => {
     resetOnvifCache()
+    autoResolved = null
     try {
       const c = conn()
+      const parts: string[] = []
       let presets: string[] | undefined
-      if (c.protocol === 'onvif') presets = (await onvifPresets(c)).map((p) => p.name)
-      const s = getSettings().camera
-      let snap = ''
-      if (s.snapshotUrl || c.protocol === 'onvif') {
-        const img = await snapshot(c, s.snapshotUrl)
-        snap = ` Standbild ok (${Math.round(img.length / 1024)} KB).`
+      // ONVIF-Positionen auslesen (zur Info; bei VISCA-Steuerung optional)
+      try {
+        presets = (await onvifPresets(onvifConn())).map((p) => p.name)
+      } catch (e) {
+        if (c.protocol === 'onvif') throw e
       }
-      return { ok: true, presets, message: `Verbindung erfolgreich.${snap}${presets ? ` ${presets.length} Positionen in der Kamera gespeichert.` : ''}` }
+      const { buf, via } = await getImage()
+      const size = jpegSize(buf)
+      parts.push(`Bild über ${via}${size ? `: ${size.w} × ${size.h}` : ''} (${Math.round(buf.length / 1024)} KB).`)
+      if (c.protocol.startsWith('visca')) parts.push('Positionen werden per VISCA angefahren – bitte einmal mit den Knöpfen testen.')
+      if (presets) parts.push(`${presets.length} Positionen per ONVIF gefunden.`)
+      return { ok: true, presets, message: `Verbindung erfolgreich. ${parts.join(' ')}` }
     } catch (e) {
       return { ok: false, error: (e as Error).message }
     }
@@ -176,9 +229,14 @@ export async function handleCameraHttp(req: IncomingMessage, res: ServerResponse
   const s = getSettings().camera
   try {
     if (path === '/camera/snapshot') {
-      const img = await snapshot(conn(), s.snapshotUrl)
+      const { buf: img } = await getImage()
       res.writeHead(200, { 'Content-Type': img[0] === 0x89 ? 'image/png' : 'image/jpeg', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' })
       res.end(img)
+      return true
+    }
+    // Live-Vorschau aus dem RTSP-Stream (über FFmpeg), wenn keine eigene MJPEG-Adresse eingetragen ist
+    if (path === '/camera/mjpeg' && !s.liveUrl && s.imageSource !== 'url' && s.imageSource !== 'onvif' && ffmpegPath()) {
+      streamMjpeg(rtspUrl(true), req, res)
       return true
     }
     if (path === '/camera/mjpeg' && s.liveUrl) {

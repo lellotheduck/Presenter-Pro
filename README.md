@@ -93,8 +93,20 @@ Für eine **Netzwerk-Kamera (PTZ)**, die per IP gesteuert wird:
   - **VISCA over IP**: Sony, PTZOptics, Lumens, BirdDog …
   - **HTTP-Befehle**: eigene Adressen je Position
 - Die **3 Positionen**: Name und Nummer der in der Kamera gespeicherten Position. Die Positionen selbst speicherst du einmal in der Kamera, über ihre Weboberfläche oder Fernbedienung.
-- Optional: Standbild-Adresse (bei ONVIF automatisch) und MJPEG-Adresse für eine flüssigere Live-Kontrolle
+- **Foto-Quelle:**
+  - **Automatisch**: RTSP-Stream in voller Auflösung, sonst ONVIF
+  - RTSP
+  - ONVIF
+  - eigene Standbild-Adresse
+- optional eine MJPEG-Adresse für die Live-Kontrolle
 - **„Verbindung testen“** zeigt die in der Kamera gespeicherten Positionen an.
+
+**Chameye 4K PTZ (z. B. CH420):** Knopf **„Chameye 4K PTZ“** drücken, dann nur noch IP-Adresse und Passwort eintragen (Werkseinstellung admin/admin – bitte ändern). Folgendes wird eingestellt:
+- Positionen: **VISCA over IP**, Port 52381. Alternativ VISCA UDP 1259 oder TCP 5678.
+- Foto: aus dem **RTSP-Hauptstream** `rtsp://<IP>:554/1` in voller 4K-Auflösung. FFmpeg ist in der App enthalten. Klappt RTSP nicht, kommt das Bild über ONVIF, Port 2000.
+- Live-Kontrolle: flüssig aus dem kleineren Zweitstream `…/2`
+- Falls in der Weboberfläche der Kamera „RTSP-Authentifizierung“ aktiv ist, werden Benutzername und Passwort automatisch mitgeschickt.
+- Die 3 Positionen speicherst du vorher in der Kamera (Weboberfläche oder Fernbedienung: Position anfahren → Preset 1/2/3 speichern).
 
 Alternativ geht auch eine **USB-Kamera** am Rechner. Fotos werden in der Bibliothek unter `Fotos/` gespeichert.
 

@@ -157,8 +157,8 @@ export function defaultSettings(libraryPath: string): Settings {
     camera: {
       source: 'ip',
       host: '',
-      port: 80,
-      protocol: 'onvif',
+      port: 52381,
+      protocol: 'visca-udp',
       username: 'admin',
       hasPassword: false,
       presets: [
@@ -166,6 +166,9 @@ export function defaultSettings(libraryPath: string): Settings {
         { name: 'Position 2', number: 2, url: '' },
         { name: 'Position 3', number: 3, url: '' }
       ],
+      imageSource: 'auto',
+      onvifPort: 2000,
+      rtspUrl: 'rtsp://{host}:554/1',
       snapshotUrl: '',
       liveUrl: '',
       openOnStart: false

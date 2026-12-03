@@ -75,7 +75,7 @@ export function PhotoView() {
     const r = await window.api!.saveSettings({ camera })
     useStore.setState({ settings: r.settings })
   }
-  const PROTOCOL_PORTS: Record<CameraProtocol, number> = { onvif: 80, 'visca-udp': 52381, 'visca-tcp': 5678, http: 80 }
+  const PROTOCOL_PORTS: Record<CameraProtocol, number> = { onvif: 80, 'visca-udp': 52381, 'visca-udp-raw': 1259, 'visca-tcp': 5678, http: 80 }
 
   const shoot = async (): Promise<void> => {
     const r = await window.api!.cameraPhoto()
@@ -228,6 +228,20 @@ export function PhotoView() {
           </div>
           {isIp ? (
             <>
+              <div className="row gap wrap">
+                <span className="muted small-text">Kamera-Vorlage:</span>
+                <button
+                  className="small"
+                  title="Chameye 4K PTZ (z. B. CH420): VISCA over IP 52381, ONVIF 2000, RTSP 554/1, Benutzer admin"
+                  onClick={() =>
+                    void saveCam({ protocol: 'visca-udp', port: 52381, onvifPort: 2000, imageSource: 'auto', rtspUrl: 'rtsp://{host}:554/1', username: camDraft.username || 'admin', snapshotUrl: '', liveUrl: '' }).then(() =>
+                      notify('Chameye-Einstellungen übernommen – jetzt IP-Adresse und Passwort eintragen und „Verbindung testen“.')
+                    )
+                  }
+                >
+                  Chameye 4K PTZ
+                </button>
+              </div>
               <label>Adresse (IP oder Name)</label>
               <input value={camDraft.host} placeholder="z. B. 192.168.1.50" onChange={(e) => setCamDraft({ ...camDraft, host: e.target.value })} onBlur={() => void saveCam({})} />
               <div className="grid2">
@@ -236,6 +250,7 @@ export function PhotoView() {
                   <select value={camDraft.protocol} onChange={(e) => { const protocol = e.target.value as CameraProtocol; void saveCam({ protocol, port: PROTOCOL_PORTS[protocol] }) }}>
                     <option value="onvif">ONVIF (die meisten IP-Kameras)</option>
                     <option value="visca-udp">VISCA over IP (UDP, Sony-Format)</option>
+                    <option value="visca-udp-raw">VISCA (UDP, ohne Kopf, Port 1259)</option>
                     <option value="visca-tcp">VISCA (TCP, z. B. PTZOptics)</option>
                     <option value="http">HTTP-Befehle (eigene Adressen)</option>
                   </select>
@@ -265,9 +280,32 @@ export function PhotoView() {
                   )}
                 </div>
               ))}
-              <label>Standbild-Adresse {camDraft.protocol === 'onvif' && <span className="hint">(leer = automatisch über ONVIF)</span>}</label>
-              <input value={camDraft.snapshotUrl} placeholder={camDraft.protocol === 'onvif' ? 'automatisch' : 'z. B. /snapshot.jpg'} onChange={(e) => setCamDraft({ ...camDraft, snapshotUrl: e.target.value })} onBlur={() => void saveCam({})} />
-              <label>Live-Bild (MJPEG, optional) <span className="hint">– sonst schnelle Standbilder</span></label>
+              <label>Foto-Quelle</label>
+              <select value={camDraft.imageSource} onChange={(e) => void saveCam({ imageSource: e.target.value as CameraConfig['imageSource'] })}>
+                <option value="auto">Automatisch (RTSP-Stream in voller Auflösung, sonst ONVIF)</option>
+                <option value="rtsp">RTSP-Stream</option>
+                <option value="onvif">ONVIF-Standbild</option>
+                <option value="url">Eigene Standbild-Adresse</option>
+              </select>
+              {(camDraft.imageSource === 'auto' || camDraft.imageSource === 'rtsp') && (
+                <>
+                  <label>RTSP-Adresse <span className="hint">({'{host}'} = Kamera-Adresse; Chameye: rtsp://{'{host}'}:554/1)</span></label>
+                  <input value={camDraft.rtspUrl} onChange={(e) => setCamDraft({ ...camDraft, rtspUrl: e.target.value })} onBlur={() => void saveCam({})} />
+                </>
+              )}
+              {(camDraft.imageSource === 'auto' || camDraft.imageSource === 'onvif') && camDraft.protocol !== 'onvif' && (
+                <>
+                  <label>ONVIF-Port <span className="hint">(Chameye: 2000)</span></label>
+                  <input type="number" value={camDraft.onvifPort} onChange={(e) => setCamDraft({ ...camDraft, onvifPort: Number(e.target.value) })} onBlur={() => void saveCam({})} />
+                </>
+              )}
+              {camDraft.imageSource === 'url' && (
+                <>
+                  <label>Standbild-Adresse</label>
+                  <input value={camDraft.snapshotUrl} placeholder="z. B. /snapshot.jpg" onChange={(e) => setCamDraft({ ...camDraft, snapshotUrl: e.target.value })} onBlur={() => void saveCam({})} />
+                </>
+              )}
+              <label>Live-Bild als MJPEG (optional) <span className="hint">– sonst aus dem RTSP-Stream</span></label>
               <input value={camDraft.liveUrl} placeholder="z. B. /mjpeg/stream" onChange={(e) => setCamDraft({ ...camDraft, liveUrl: e.target.value })} onBlur={() => void saveCam({})} />
               <div className="row gap">
                 <button

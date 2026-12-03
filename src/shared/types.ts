@@ -362,7 +362,7 @@ export interface PhotoState {
 
 export interface PhotoInfo { name: string; takenAt: string; size: number }
 
-export type CameraProtocol = 'onvif' | 'visca-udp' | 'visca-tcp' | 'http'
+export type CameraProtocol = 'onvif' | 'visca-udp' | 'visca-udp-raw' | 'visca-tcp' | 'http'
 
 export interface CameraConfig {
   /** Woher das Foto kommt: Netzwerk-Kamera (IP) oder USB-Kamera am Rechner */
@@ -374,7 +374,13 @@ export interface CameraConfig {
   hasPassword: boolean
   /** Die drei Positionen: Name, Nummer in der Kamera, bei HTTP der Befehl */
   presets: { name: string; number: number; url: string }[]
-  /** Adresse für ein Standbild (leer = bei ONVIF automatisch) */
+  /** Woher das Foto kommt: automatisch (ONVIF, sonst RTSP), ONVIF, RTSP-Stream oder eigene Standbild-Adresse */
+  imageSource: 'auto' | 'onvif' | 'rtsp' | 'url'
+  /** ONVIF-Port (z. B. 2000 bei Chameye) – für Standbild/Positionen per ONVIF */
+  onvifPort: number
+  /** RTSP-Adresse des Hauptstreams ({host} = Kamera-Adresse) */
+  rtspUrl: string
+  /** Adresse für ein Standbild (bei Bildquelle „eigene Adresse“) */
   snapshotUrl: string
   /** optional: MJPEG-Adresse für die Live-Kontrolle (sonst schnelle Standbilder) */
   liveUrl: string
