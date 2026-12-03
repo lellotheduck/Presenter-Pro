@@ -45,6 +45,13 @@ export function CameraMiniPage() {
     setMsg(r.ok ? { text: r.message ?? 'OK', error: false } : { text: r.error ?? 'Fehler', error: true })
   }
 
+  // „wird aufgenommen …“ nicht ewig stehen lassen, falls keine Rückmeldung kommt
+  useEffect(() => {
+    if (!msg || msg.error || !msg.text.includes('wird aufgenommen')) return
+    const t = setTimeout(() => setMsg((m) => (m === msg ? null : m)), 20000)
+    return () => clearTimeout(t)
+  }, [msg])
+
   const presets = settings?.camera.presets ?? []
   const notSet = settings?.camera.source === 'ip' && !settings.camera.host
 

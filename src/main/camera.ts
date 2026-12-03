@@ -112,8 +112,7 @@ export function capturePhoto(): Promise<CamResult> {
     const { buf: img } = await getImage()
     const info = savePhoto(img, img[0] === 0x89 ? 'png' : 'jpg')
     if (s.photo.autoSend) {
-      const st = setPhoto({ name: info.name, url: hooks!.mediaUrl(photoPath(info.name)), takenAt: info.takenAt, visible: true })
-      hooks?.broadcast('photo:changed', st)
+      setPhoto({ name: info.name, url: hooks!.mediaUrl(photoPath(info.name)), takenAt: info.takenAt, visible: true })
     }
     hooks?.broadcast('photo:taken', info)
     return s.photo.autoSend ? 'Foto aufgenommen und an OBS gesendet' : 'Foto aufgenommen'

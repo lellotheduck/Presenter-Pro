@@ -14,7 +14,7 @@ import { photoFileInfo, writePhotoFile } from './photoFile'
 import * as cam from './camera'
 import { setCameraHandler } from './server'
 import { ndiStatus, stopNdi, updateNdi } from './ndi'
-import { setObs, setScenes } from './live'
+import { onLiveChange, setObs, setScenes } from './live'
 import { syncNow, testConnection } from './webdav'
 
 const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL
@@ -148,8 +148,7 @@ function sendCommand(cmd: RemoteCommand): void {
   if (typeof cmd === 'object' && cmd.type === 'cameraPreset') return void cam.gotoPosition(cmd.index).then((r) => !r.ok && broadcastAll('camera:error', r.error))
   if (typeof cmd === 'object' && cmd.type === 'photoVisible') {
     const cur = getPhoto()
-    const st = setPhoto({ visible: cmd.value === 'toggle' ? !cur.visible : cmd.value })
-    mainWindow?.webContents.send('photo:changed', st)
+    setPhoto({ visible: cmd.value === 'toggle' ? !cur.visible : cmd.value })
     return
   }
   mainWindow?.webContents.send('remote:command', cmd)
@@ -300,14 +299,15 @@ function registerIpc(): void {
   handle('camera:mini', (open?: boolean) => cam.toggleMiniWindow(open))
   handle('camera:test', () => cam.testCamera())
   handle('camera:state', () => cam.cameraState())
+  // Fehler der USB-Aufnahme (läuft im Hauptfenster) an alle Fenster melden
+  handle('camera:reportError', (msg: string) => broadcastAll('camera:error', msg))
   handle('settings:setCameraPassword', (pw: string) => setCameraPassword(pw))
 
   handle('photo:save', (bytes: Uint8Array, send: boolean) => {
     const info = photos.savePhoto(bytes)
-    if (send) {
-      const st = setPhoto({ name: info.name, url: mediaUrl(photos.photoPath(info.name)), takenAt: info.takenAt, visible: true })
-      mainWindow?.webContents.send('photo:changed', st)
-    }
+    if (send) setPhoto({ name: info.name, url: mediaUrl(photos.photoPath(info.name)), takenAt: info.takenAt, visible: true })
+    // Allen Fenstern melden (auch dem kleinen Kamera-Fenster)
+    broadcastAll('photo:taken', info)
     return info
   })
   handle('photo:list', () => photos.listPhotos())
@@ -558,6 +558,10 @@ if (!app.requestSingleInstanceLock()) {
       statusChanged: () => setCameraStatus(cam.cameraState())
     })
     setCameraHandler(cam.handleCameraHttp)
+    // Jede Änderung am gesendeten Foto an alle Fenster (Hauptfenster, Kamera-Fenster) weitergeben
+    onLiveChange((kind, payload) => {
+      if (kind === 'photo') broadcastAll('photo:changed', payload)
+    })
     setCameraStatus(cam.cameraState())
     broadcastScenes()
     broadcastObs()

@@ -17,6 +17,7 @@ export interface Api {
   setWebdavPassword(pw: string): Promise<void>
   appInfo(): Promise<{ version: string; electron: string; platform: string; arch: string }>
   openLegal(file: 'THIRD_PARTY_NOTICES.md' | 'DATENSCHUTZ.md' | 'RECHTLICHES.md' | 'LICENSE.txt'): Promise<string | void>
+  reportCameraError(msg: string): Promise<void>
   cameraPreset(i: number): Promise<CamResult>
   cameraPhoto(): Promise<CamResult>
   cameraLive(on?: boolean): Promise<void>

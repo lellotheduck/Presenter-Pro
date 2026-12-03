@@ -494,7 +494,8 @@ export const useStore = create<State>((set, get) => ({
       get().notify(cfg.autoSend ? `📸 Foto aufgenommen und gesendet (${info.name})` : `📸 Foto aufgenommen: ${info.name}`)
       window.dispatchEvent(new CustomEvent('photo-taken', { detail: info }))
     } catch (e) {
-      get().notify(`Kamera: ${(e as Error).message}`, 'error')
+      // Meldung geht über den Hauptprozess an alle Fenster (auch das Kamera-Fenster)
+      void window.api!.reportCameraError((e as Error).message)
     } finally {
       set({ photoBusy: false, photoCountdown: 0 })
     }
