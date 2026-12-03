@@ -363,9 +363,42 @@ export function SettingsView() {
           </label>
         </div>
       </section>
+      <AboutCard />
     </div>
   )
 }
+
+/** Über das Programm: Version, Lizenz, Hinweise */
+function AboutCard() {
+  const [info, setInfo] = useState<{ version: string; electron: string; platform: string; arch: string } | null>(null)
+  useEffect(() => void window.api!.appInfo().then(setInfo), [])
+  return (
+    <section className="card about-card">
+      <h3>Über Presenter-Pro</h3>
+      <p>
+        <b>Version {info?.version}</b> <span className="muted">· {info?.platform === 'darwin' ? 'macOS' : info?.platform === 'win32' ? 'Windows' : info?.platform} {info?.arch} · Electron {info?.electron}</span>
+      </p>
+      <p className="hint">{ABOUT.copyright} · Lizenz: {ABOUT.license}</p>
+      <p className="hint">
+        Dieses Programm wird ohne Gewähr bereitgestellt. Presenter-Pro arbeitet vollständig auf diesem Rechner und sendet keine Daten an die Entwickler.
+      </p>
+      <div className="row gap wrap">
+        <button className="small" onClick={() => void window.api!.openLegal('LICENSE.txt')}>Lizenz</button>
+        <button className="small" onClick={() => void window.api!.openLegal('THIRD_PARTY_NOTICES.md')}>Lizenzen von Drittanbietern</button>
+        <button className="small" onClick={() => void window.api!.openLegal('DATENSCHUTZ.md')}>Datenschutz</button>
+        <button className="small" onClick={() => void window.api!.openLegal('RECHTLICHES.md')}>Rechtliche Hinweise</button>
+        <button className="small" onClick={() => void window.api!.openExternal('https://github.com/lellotheduck/Presenter-Pro')}>Projektseite</button>
+      </div>
+      <p className="hint small-text">
+        NDI® ist eine eingetragene Marke der Vizrt NDI AB (ndi.video). OBS Studio, Stream Deck (Elgato/Corsair), Bitfocus Companion, Nextcloud, Dante (Audinate) und Chameye sind Marken ihrer
+        jeweiligen Inhaber. Presenter-Pro steht in keiner Verbindung zu diesen Herstellern. Enthält FFmpeg (GPL-3.0) und die Lutherbibel 1912 (gemeinfrei).
+      </p>
+    </section>
+  )
+}
+
+/** Angaben zu Urheber und Lizenz (vor der Veröffentlichung festlegen) */
+export const ABOUT = { copyright: '© 2026 [HERAUSGEBER]', license: '[LIZENZ]' }
 
 function UrlRow({ label, url, copy }: { label: string; url: string; copy: (t: string) => void }) {
   return (

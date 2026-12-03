@@ -12,6 +12,8 @@ const api = {
   getSettings: invoke('settings:get'),
   saveSettings: invoke('settings:save'),
   setWebdavPassword: invoke('settings:setWebdavPassword'),
+  appInfo: invoke('app:info'),
+  openLegal: invoke('app:openLegal'),
   cameraPreset: invoke('camera:preset'),
   cameraPhoto: invoke('camera:photo'),
   cameraLive: invoke('camera:live'),

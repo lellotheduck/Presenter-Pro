@@ -1,7 +1,7 @@
 {
   "name": "presenter-pro",
   "productName": "Presenter-Pro",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Präsentationssoftware für Gottesdienste und Events – Lieder, Abläufe, PPTX, Szenen, OBS-Ausgabe und Stream-Deck-Steuerung.",
   "main": "./out/main/index.js",
   "author": "Presenter-Pro",
@@ -9,13 +9,14 @@
   "private": true,
   "scripts": {
     "dev": "npm run bibles && electron-vite dev",
-    "build": "npm run bibles && electron-vite build",
+    "build": "npm run bibles && npm run licenses && electron-vite build",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "node --test --experimental-strip-types tests/*.test.ts",
     "dist:mac": "npm run build && electron-builder --mac --arm64",
     "streamdeck": "node streamdeck/build.mjs",
     "bibles": "node --experimental-strip-types --no-warnings scripts/build-bibles.ts",
-    "dist:win": "npm run build && electron-builder --win --x64"
+    "dist:win": "npm run build && electron-builder --win --x64",
+    "licenses": "node scripts/licenses.mjs"
   },
   "dependencies": {
     "ffmpeg-static": "^5.3.0",
@@ -39,5 +40,13 @@
     "vite": "^8.0.0",
     "xmlbible-lut1912": "^1.0.0",
     "zustand": "^5.0.0"
+  },
+  "homepage": "https://github.com/lellotheduck/Presenter-Pro",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lellotheduck/Presenter-Pro.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lellotheduck/Presenter-Pro/issues"
   }
 }

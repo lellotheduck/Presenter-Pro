@@ -13,6 +13,14 @@ asarUnpack:
 extraResources:
   - from: resources/bibles
     to: bibles
+  - from: resources/licenses
+    to: licenses
+  - from: DATENSCHUTZ.md
+    to: licenses/DATENSCHUTZ.md
+  - from: RECHTLICHES.md
+    to: licenses/RECHTLICHES.md
+  - from: LICENSE
+    to: licenses/LICENSE.txt
 mac:
   target:
     - target: dmg
@@ -20,6 +28,7 @@ mac:
     - target: zip
       arch: [arm64]
   category: public.app-category.productivity
+  artifactName: ${productName}-Mac.${ext}
   icon: build/icon.png
   # Ad-hoc-Signatur (ohne Apple-Entwicklerkonto). Beim ersten Start: Rechtsklick → Öffnen.
   identity: "-"
@@ -40,7 +49,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   shortcutName: Presenter-Pro
-  artifactName: Presenter-Pro-Setup-${version}.${ext}
+  artifactName: ${productName}-Windows-Setup.${ext}
 dmg:
   title: Presenter-Pro
   writeUpdateInfo: false

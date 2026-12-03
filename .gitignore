@@ -6,3 +6,4 @@ streamdeck/dist/
 *.log
 streamdeck/com.presenterpro.remote.sdPlugin/bin/
 resources/bibles/
+resources/licenses/

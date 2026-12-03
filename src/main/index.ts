@@ -285,6 +285,15 @@ function registerIpc(): void {
   })
   handle('settings:setWebdavPassword', (pw: string) => setWebdavPassword(pw))
 
+  handle('app:info', () => ({ version: app.getVersion(), electron: process.versions.electron, platform: process.platform, arch: process.arch }))
+  handle('app:openLegal', (file: string) => {
+    const allowed = ['THIRD_PARTY_NOTICES.md', 'DATENSCHUTZ.md', 'RECHTLICHES.md', 'LICENSE.txt']
+    if (!allowed.includes(file)) return
+    const dir = app.isPackaged ? join(process.resourcesPath, 'licenses') : app.getAppPath()
+    const devName = file === 'LICENSE.txt' ? 'LICENSE' : file
+    return shell.openPath(app.isPackaged ? join(dir, file) : join(dir, devName))
+  })
+
   handle('camera:preset', (i: number) => cam.gotoPosition(i))
   handle('camera:photo', () => cam.capturePhoto())
   handle('camera:live', (on?: boolean) => cam.toggleLive(on))

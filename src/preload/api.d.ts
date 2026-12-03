@@ -15,6 +15,8 @@ export interface Api {
   getSettings(): Promise<Settings>
   saveSettings(patch: Partial<Settings>): Promise<{ settings: Settings; shortcutErrors: string[]; ndiError: string }>
   setWebdavPassword(pw: string): Promise<void>
+  appInfo(): Promise<{ version: string; electron: string; platform: string; arch: string }>
+  openLegal(file: 'THIRD_PARTY_NOTICES.md' | 'DATENSCHUTZ.md' | 'RECHTLICHES.md' | 'LICENSE.txt'): Promise<string | void>
   cameraPreset(i: number): Promise<CamResult>
   cameraPhoto(): Promise<CamResult>
   cameraLive(on?: boolean): Promise<void>
