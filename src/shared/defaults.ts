@@ -24,7 +24,7 @@ export function newId(prefix = ''): string {
 export function contentLayer(over: Partial<SceneLayer> = {}): SceneLayer {
   return {
     id: newId('l'),
-    name: 'Inhalt (Folie / Liedtext)',
+    name: 'Inhalt (Folie / Text)',
     type: 'content',
     visible: true,
     x: 0,
@@ -87,15 +87,6 @@ export function defaultScenes(): Scene[] {
       layers: [
         { id: 'bg', name: 'Hintergrund', type: 'color', visible: true, x: 0, y: 0, w: 100, h: 100, opacity: 1, fit: 'fill', color: '#000000' },
         { id: 'cd', name: 'Countdown', type: 'countdown', visible: true, x: 0, y: 0, w: 100, h: 100, opacity: 1, fit: 'contain' }
-      ]
-    },
-    {
-      id: 'noten',
-      name: 'Noten',
-      updatedAt: now,
-      layers: [
-        { id: 'bg', name: 'Hintergrund (weiß)', type: 'color', visible: true, x: 0, y: 0, w: 100, h: 100, opacity: 1, fit: 'fill', color: '#ffffff' },
-        contentLayer({ id: 'content', name: 'Noten', x: 1.5, y: 2, w: 97, h: 96 })
       ]
     },
     {

@@ -1,16 +1,13 @@
 // Einzelne Ausgaben („Bausteine“) für OBS / NDI: jeder Baustein zeigt nur seine Art von Inhalt.
 import type { EventItemType } from './types.ts'
 
-export type BlockId = 'alles' | 'lied' | 'liederliste' | 'bibel' | 'noten' | 'folien' | 'text' | 'countdown' | 'foto'
+export type BlockId = 'alles' | 'bibel' | 'folien' | 'text' | 'countdown' | 'foto'
 
 export interface BlockDef { id: BlockId; label: string; types: EventItemType[] | null; hint: string }
 
 export const BLOCKS: BlockDef[] = [
   { id: 'alles', label: 'Gesamte Ausgabe', types: null, hint: 'Alles, was auf dem Beamer läuft' },
-  { id: 'lied', label: 'Liedtext', types: ['song'], hint: 'Nur Liedtexte aus dem Ablauf' },
-  { id: 'liederliste', label: 'Liederliste', types: null, hint: 'Eigene Liederliste – läuft unabhängig vom Ablauf' },
   { id: 'bibel', label: 'Bibelstelle', types: ['bible'], hint: 'Nur Bibelstellen (Verstext + Stelle)' },
-  { id: 'noten', label: 'Noten', types: ['sheet'], hint: 'Nur Noten' },
   { id: 'folien', label: 'Bilder & Videos', types: ['media'], hint: 'Bilder und Videos aus dem Ablauf' },
   { id: 'text', label: 'Textfolien', types: ['text'], hint: 'Eigene Textfolien' },
   { id: 'countdown', label: 'Countdown', types: null, hint: 'Nur der Countdown' },
@@ -28,8 +25,8 @@ export interface BlockConfig {
 
 export function defaultBlockConfig(id: BlockId): BlockConfig {
   return {
-    sceneId: id === 'lied' || id === 'liederliste' ? 'bauchbinde' : id === 'bibel' ? 'bibel' : id === 'noten' ? 'noten' : '',
-    transparent: id === 'lied' || id === 'liederliste',
+    sceneId: id === 'bibel' ? 'bibel' : '',
+    transparent: false,
     ndi: false
   }
 }

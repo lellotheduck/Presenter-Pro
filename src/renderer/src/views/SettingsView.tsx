@@ -94,7 +94,7 @@ export function SettingsView() {
             }}
           >
             <strong>🖥 Eigenständig (ohne OBS)</strong>
-            <span>StageDeck steuert Beamer und Bildschirme selbst. Mit den Szenen-Knöpfen im Live-Bereich wählst du, was zu sehen ist: Vollbild, Bibelstelle, Bauchbinde, Countdown, Noten …</span>
+            <span>StageDeck steuert Beamer und Bildschirme selbst. Mit den Szenen-Knöpfen im Live-Bereich wählst du, was zu sehen ist: Vollbild, Bibelstelle, Bauchbinde, Countdown, Kamera-Foto …</span>
           </button>
           <button
             className={`mode-option ${s.mode === 'obs' ? 'selected' : ''}`}
@@ -105,7 +105,7 @@ export function SettingsView() {
             }}
           >
             <strong>🎬 Über OBS steuern</strong>
-            <span>StageDeck liefert jeden Baustein einzeln (Liedtext, Bibelstelle, Noten, Folien, Countdown). In OBS entscheidest du, was gesendet wird.</span>
+            <span>StageDeck liefert jeden Baustein einzeln (Bibelstelle, Folien, Text, Countdown, Kamera-Foto). In OBS entscheidest du, was gesendet wird.</span>
           </button>
         </div>
         {s.mode === 'obs' && (
@@ -139,14 +139,14 @@ export function SettingsView() {
       </section>
 
       <section className="card">
-        <h3>Bibliothek (Lieder, Ereignisse, Szenen)</h3>
+        <h3>Bibliothek (Abläufe, Szenen, Fotos)</h3>
         <div className="row gap">
           <code className="grow">{s.libraryPath}</code>
           <button onClick={() => void chooseLibrary()}>Ordner wählen …</button>
           <button onClick={() => void window.api!.openPath(s.libraryPath)}>Im Finder zeigen</button>
         </div>
         <p className="hint">
-          Lieder werden als <b>OpenLyrics-Dateien (.xml)</b> gespeichert, Ereignisse und Szenen als JSON. Liegt der Ordner in deinem
+          Abläufe und Szenen werden als JSON gespeichert, Kamera-Fotos als Bilddateien. Liegt der Ordner in deinem
           <b> Nextcloud-Ordner</b> (Nextcloud-Desktop-App), wird alles automatisch synchronisiert und Änderungen von anderen Rechnern erscheinen sofort.
         </p>
         <div className="row gap">
@@ -189,7 +189,7 @@ export function SettingsView() {
       <section className="card">
         <h3>OBS & NDI</h3>
         <p className="hint">
-          Die einzelnen Bausteine (Liedtext, Bibelstelle, Noten, Folien, Countdown) mit ihren Links bzw. NDI-Quellen findest du im Bereich <b>OBS-Ausgaben</b>.
+          Die einzelnen Bausteine (Bibelstelle, Folien, Text, Countdown, Kamera-Foto) mit ihren Links bzw. NDI-Quellen findest du im Bereich <b>OBS-Ausgaben</b>.
         </p>
         <div>
           <button onClick={() => useStore.setState({ view: 'obs' })}>OBS-Ausgaben öffnen</button>
@@ -198,7 +198,7 @@ export function SettingsView() {
 
         <h4>NDI</h4>
         <p className="hint">
-          Mit NDI kommen die Bausteine ohne Browserquelle als eigene Videoquellen ins Netzwerk, z. B. „StageDeck – Liedtext“. Sie erscheinen in OBS
+          Mit NDI kommen die Bausteine ohne Browserquelle als eigene Videoquellen ins Netzwerk, z. B. „StageDeck – Bibelstelle“. Sie erscheinen in OBS
           (mit dem Plugin <b>DistroAV</b>), vMix, Resolume, NDI Studio Monitor und auf anderen Rechnern. Benötigt die kostenlosen <b>NDI Tools</b> (ndi.video).
         </p>
         <p>

@@ -15,7 +15,6 @@ Bitte testen Sie das Programm vor dem Einsatz in Gottesdiensten und Veranstaltun
 ## Software anderer Hersteller
 StageDeck enthält Software Dritter unter deren Lizenzen (vollständige Liste: `THIRD_PARTY_NOTICES.md`), u. a.:
 - **Electron / Chromium** (MIT, BSD u. a.)
-- **pdf.js** (Apache-2.0)
 - **FFmpeg** (GPL-3.0) – als eigenständiges Programm mitgeliefert und nur aufgerufen.
   **Quellcode:** Der FFmpeg-Quellcode liegt jedem Release auf der Projektseite bei; außerdem unter https://ffmpeg.org/download.html.
   Auf Anfrage über die Projektseite stellen wir den entsprechenden Quellcode mindestens drei Jahre ab Veröffentlichung der jeweiligen Version bereit.
@@ -28,8 +27,8 @@ sind Marken bzw. Namen ihrer jeweiligen Inhaber. Sie werden nur genannt, um die 
 StageDeck steht in keiner Verbindung zu diesen Unternehmen und wird von ihnen weder unterstützt noch geprüft.
 
 ## Ihre Verantwortung beim Einsatz
-- **Liedtexte und Noten** sind meist urheberrechtlich geschützt. Für das Projizieren und Streamen sind in der Regel Lizenzen nötig
-  (z. B. CCLI-Lizenz, Streaming-Lizenz, Lizenzen für Noten). StageDeck enthält keine geschützten Liedtexte.
+- **Eigene Inhalte** (z. B. Liedtexte in Textfolien, Bilder, Videos) sind oft urheberrechtlich geschützt. Für das Projizieren und
+  Streamen sind dann Lizenzen nötig (z. B. CCLI-Lizenz, Streaming-Lizenz). StageDeck enthält keine geschützten Inhalte.
 - **Bibelübersetzungen:** Mitgeliefert ist nur die gemeinfreie Lutherbibel 1912. Für andere Übersetzungen benötigen Sie die Rechte des Verlags.
 - **Fotos und Übertragungen von Personen:** Es gelten Datenschutzrecht (DSGVO bzw. kirchliches Datenschutzrecht) und das Recht am eigenen Bild – siehe `DATENSCHUTZ.md`.
 - **Netzwerkfreigabe:** Die Schnittstelle (Port 5055) ist bei eingeschalteter Netzwerkfreigabe ohne Passwort erreichbar; nur in vertrauenswürdigen Netzen verwenden.

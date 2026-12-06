@@ -2,11 +2,10 @@
 
 Präsentationssoftware für Gottesdienste und Veranstaltungen. Sie vereint Ideen aus ProPresenter und OBS:
 
-- **Ereignisse / Abläufe:** Lieder, Bibelstellen, Noten, Bilder, Videos, Textfolien, Szenen und Abschnitte per Drag & Drop anordnen
-- **Liederverwaltung:** Strophen, Refrain, Bridge und Reihenfolge. Gespeichert als **OpenLyrics** (.xml), kompatibel mit OpenLP, FreeShow u. a. Import aus TXT (eigene Vorlage, auch mehrere Lieder pro Datei), OpenLyrics und SongBeamer (.sng).
+- **Ereignisse / Abläufe:** Bibelstellen, Bilder, Videos, Textfolien, Szenen und Abschnitte per Drag & Drop anordnen
 - **Bibelstellen:** z. B. `Joh 3,16-18` eintippen; die Verse werden eingefügt (Lutherbibel 1912 ist dabei, weitere Übersetzungen als Zefania-XML importierbar). Vorlage „Bibelstelle“ mit zwei Feldern: Verstext und Bibelstelle.
-- **Noten:** Noten-PDF als Lied oder ganzes Notenbuch importieren. Die Notenzeilen werden automatisch erkannt; es werden so viele Zeilen gezeigt, wie lesbar passen, und bei „Weiter“ rollen die Noten um eine Zeile weiter.
-- **Einzelne Ausgaben für OBS/NDI:** Liedtext, Bibelstelle, Noten, Folien und Countdown je als eigener Link bzw. eigene NDI-Quelle
+- **Kamera:** Netzwerk-Kamera (PTZ) mit 3 Positionen und „Foto → OBS“
+- **Einzelne Ausgaben für OBS/NDI:** Bibelstelle, Bilder & Videos, Textfolien, Countdown und Kamera-Foto je als eigener Link bzw. eigene NDI-Quelle
 - **Countdown:** mit eigenem OBS-Link, läuft unabhängig von der normalen Ausgabe
 - **Nextcloud:** Bibliothek im Nextcloud-Sync-Ordner ablegen oder direkt per WebDAV verbinden
 - **Präsentationsmodus:** Ausgabe auf frei wählbarem Bildschirm, optional eine **Bühnenansicht** mit Notizen, nächster Folie, Uhr und Nachrichten auf einem weiteren Bildschirm
@@ -52,11 +51,10 @@ Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“ an, we
 
 ## Erste Schritte
 
-1. **Einstellungen → Bibliothek:** Ordner wählen, z. B. `~/Nextcloud/StageDeck`. Lieder, Ereignisse und Szenen liegen dort als Dateien und werden von der Nextcloud-App synchronisiert.
-2. **Lieder:** Lieder anlegen oder importieren. Abschnitte mit `[Strophe 1]`, `[Refrain]` usw. markieren; eine Leerzeile beginnt eine neue Folie. Speichern mit ⌘S.
-3. **Ablauf:** Mit ＋ ein Ereignis anlegen (z. B. „Gottesdienst 06.12.“) und Elemente hinzufügen. Notizen pro Element eintragen.
-4. **Präsentieren** (oben rechts): Bildschirm für Beamer und optional für die Bühnenansicht wählen.
-5. Auf eine Folie klicken, um sie live zu schalten. Weiter mit → / Leertaste / Stream Deck.
+1. **Einstellungen → Bibliothek:** Ordner wählen, z. B. `~/Nextcloud/StageDeck`. Abläufe, Szenen und Fotos liegen dort als Dateien und werden von der Nextcloud-App synchronisiert.
+2. **Ablauf:** Mit ＋ ein Ereignis anlegen (z. B. „Gottesdienst 06.12.“) und Elemente hinzufügen. Notizen pro Element eintragen.
+3. **Präsentieren** (oben rechts): Bildschirm für Beamer und optional für die Bühnenansicht wählen.
+4. Auf eine Folie klicken, um sie live zu schalten. Weiter mit → / Leertaste / Stream Deck.
 
 ### Tastatur im Steuerfenster
 
@@ -77,7 +75,7 @@ Standard: `Ctrl+Alt+→` weiter, `Ctrl+Alt+←` zurück, `Ctrl+Alt+↓/↑` näc
 
 Unter *Einstellungen → Betriebsart*:
 
-**🖥 Eigenständig (ohne OBS):** StageDeck steuert Beamer und Bildschirme selbst. Im Live-Bereich wählst du mit den **Szenen-Knöpfen** (oder Tasten 1–9), was zu sehen ist: Vollbild, Bibelstelle, Bauchbinde, Countdown, Noten … Elemente mit eigener Szene im Ablauf (z. B. Bibelstellen) schalten automatisch um.
+**🖥 Eigenständig (ohne OBS):** StageDeck steuert Beamer und Bildschirme selbst. Im Live-Bereich wählst du mit den **Szenen-Knöpfen** (oder Tasten 1–9), was zu sehen ist: Vollbild, Bibelstelle, Bauchbinde, Countdown, Kamera-Foto … Elemente mit eigener Szene im Ablauf (z. B. Bibelstellen) schalten automatisch um.
 
 **🎬 Über OBS steuern:** StageDeck liefert jeden Baustein einzeln, und OBS entscheidet, was gesendet wird. Dazu wählst du, wo OBS läuft:
 - **OBS auf diesem Mac:** Browserquellen mit `http://127.0.0.1:5055/obs/…`
@@ -89,7 +87,7 @@ Oben erscheint dann statt „Szenen“ der Bereich **🎬 OBS-Ausgaben** mit all
 ## Aufbau der App
 
 Oben links steht **▶ Ablauf & Live**: dein Monitor zum Präsentieren, mit Ablauf, Folien und Live-Vorschau.
-Mit etwas Abstand folgen die Bereiche zum Pflegen: **♪ Lieder**, **𝄞 Noten**, **▦ Szenen**, **⏱ Countdown**. Rechts sind **⚙︎ Einstellungen** und **Präsentieren**.
+Mit etwas Abstand folgen die Bereiche zum Pflegen: **▦ Szenen**, **⏱ Countdown**, **📷 Kamera-Foto**. Rechts sind **⚙︎ Einstellungen** und **Präsentieren**.
 
 ## 📷 Kamera: 3 Positionen und Foto → OBS
 
@@ -130,69 +128,6 @@ Für eine **Netzwerk-Kamera (PTZ)**, die per IP gesteuert wird:
 
 Alternativ geht auch eine **USB-Kamera** am Rechner. Fotos werden in der Bibliothek unter `Fotos/` gespeichert.
 
-## Liederlisten
-
-Bereich **♫ Liederlisten** (oben neben „Ablauf & Live“):
-- **Im Vorfeld zusammenstellen:** Liste anlegen (z. B. „Lobpreis 7.12.“), mit **＋ Lied hinzufügen** Lieder auswählen (das Fenster bleibt offen, auch nach Mappe/Nummer), per Drag & Drop sortieren.
-- **Abspielen:** ◀ Folie / Folie ▶ (auch Pfeiltasten ← →, Leertaste), ⏮ Lied / Lied ⏭ (Pfeiltasten ↑ ↓). Ein Klick auf eine Folie springt dorthin, ▶ bei einem Lied startet es. Mit „Text ausblenden“ (Taste C) blendest du den Text aus.
-- Die Liederliste läuft auf einer **eigenen Ausgabe**, unabhängig vom Ablauf: OBS-Link `http://127.0.0.1:5055/obs/liederliste`, auf Wunsch auch als NDI-Quelle „StageDeck – Liederliste“. So kann in OBS der Liedtext laufen, während der Beamer etwas anderes zeigt. Layout und Transparenz stellst du unter *OBS-Ausgaben → Liederliste* ein (Standard: Bauchbinde, transparent).
-- **In den Ablauf übernehmen** fügt alle Lieder der Liste als Elemente in den aktuellen Ablauf ein.
-- Stream Deck: Tasten „Liederliste: Weiter / Zurück / Nächstes Lied / Voriges Lied / Text aus“. API: `/api/liste/weiter`, `/api/liste/zurueck`, `/api/liste/naechstes-lied`, `/api/liste/voriges-lied`, `/api/liste/lied/3`, `/api/liste/aus`
-- Die Listen liegen in der Bibliothek unter `Liederlisten/` und werden mit Nextcloud synchronisiert.
-
-## Liedermappen
-
-- Ein Lied kann in einer oder mehreren **Liedermappen** stehen, jeweils mit Nummer (im Lied-Editor unter „Liedermappen“).
-- Oben in der Liederliste wählst du eine Mappe. Die Lieder werden dann nach Nummer sortiert. Die Suche findet auch Nummern.
-- **📁 Liedermappe …** liest einen ganzen Ordner (mit Unterordnern) ein. Den Ordner kannst du auch einfach auf die Liederliste ziehen.
-  - Die Nummer kommt aus dem Dateinamen (`012 Großer Gott.txt`) oder aus der Zeile `Nr.:` in der TXT-Datei.
-  - Gibt es ein Lied mit gleichem Titel schon, wählst du: nur der Mappe hinzufügen, überschreiben oder neu anlegen.
-- Mappen kannst du umbenennen oder auflösen. Beim Auflösen bleiben die Lieder erhalten.
-- Gespeichert wird im OpenLyrics-Feld `songbook`, damit bleibt es mit anderen Programmen kompatibel.
-
-## Lieder per TXT importieren
-
-Unter **Lieder → Importieren …** oder per Drag & Drop auf die Liederliste. Eine leere Vorlage bekommst du über **Vorlage …** oder als Datei [`vorlagen/Vorlage_Lied.txt`](vorlagen/Vorlage_Lied.txt):
-
-```
-Titel: [Liedtitel]
-Autor(en): [Text: Name · Musik: Name]
-Copyright: [© Jahr Verlag]
-CCLI-Nr.: [Nummer oder leer]
-Liedermappe: [Name der Mappe oder leer]
-Nr.: [Nummer in der Mappe oder leer]
-Reihenfolge: v1 c v2 c b c e
-
-[Strophe 1]
-Erste Folie, Zeile 1
-Erste Folie, Zeile 2
-
-Zweite Folie, Zeile 1
-...
-```
-
-- **Leerzeile** = neue Folie, **[Abschnitt]** = neuer Abschnitt (Strophe 1, Refrain, Pre-Refrain, Bridge, Intro, Schluss)
-- **Reihenfolge**: Kürzel (`v1 c v2 c b c e`) oder ausgeschrieben (`Strophe 1, Refrain, Strophe 2`). Leer lassen bedeutet: wie im Text.
-- Platzhalter in eckigen Klammern (z. B. `[Liedtitel]`) gelten als leer. Fehlt der Titel, wird der Dateiname verwendet.
-- **Mehrere Lieder in einer Datei:** Jede weitere Zeile `Titel:` beginnt ein neues Lied.
-- Mit **Als TXT exportieren** speicherst du ein Lied wieder in diesem Format.
-
-## Noten
-
-Tab **Noten**:
-- **PDF als Lied …**: Jede PDF wird ein Lied, auch mehrere auf einmal.
-- **Notenbuch …**: eine ganze PDF mit vielen Liedern. Hat die PDF Lesezeichen, werden daraus die Liedanfänge. Sonst klickst du auf eine Notenzeile und wählst **„Hier beginnt ein Lied“**.
-
-Die Notenzeilen (Notenlinien samt Akkorden darüber und Liedtext darunter) werden automatisch erkannt und als Kästen angezeigt. Falls nötig:
-- Ränder ziehen
-- Kasten verschieben
-- teilen, verbinden, löschen
-- „＋ Zeile“
-- „Neu erkennen“ (mit Regler „Empfindlichkeit“ für blasse Scans)
-
-Im Ablauf fügst du die Noten mit **𝄞 Noten** hinzu. Auf dem Beamer stehen so viele Zeilen, wie gut lesbar passen; komplexe Zeilen sind größer, also passen weniger. Bei **Weiter** verschwindet oben eine Zeile und unten kommt die nächste. Unter „Notenzeilen“ kannst du die Zahl auch begrenzen.
-Die PDFs liegen in der Bibliothek unter `Noten/` und werden mit Nextcloud synchronisiert.
-
 ## Bühnenansicht
 
 Unter *Einstellungen → Bühnenansicht* einschalten und wählen:
@@ -228,18 +163,16 @@ Jeder Baustein hat einen **eigenen Link**. Du legst in OBS je eine **Browserquel
 | Baustein | Link |
 |---|---|
 | Gesamte Ausgabe | `http://127.0.0.1:5055/obs/alles` |
-| Liedtext (aus dem Ablauf) | `http://127.0.0.1:5055/obs/lied` |
-| Liederliste (eigene Ausgabe) | `http://127.0.0.1:5055/obs/liederliste` |
 | Bibelstelle | `http://127.0.0.1:5055/obs/bibel` |
-| Noten | `http://127.0.0.1:5055/obs/noten` |
 | Bilder & Videos | `http://127.0.0.1:5055/obs/folien` |
 | Textfolien | `http://127.0.0.1:5055/obs/text` |
 | Countdown | `http://127.0.0.1:5055/obs/countdown` |
+| Kamera-Foto | `http://127.0.0.1:5055/obs/foto` |
 | Bühnenansicht | `http://127.0.0.1:5055/stage` |
 
-- Ein Baustein zeigt nur etwas, wenn gerade **passender Inhalt live** ist. Läuft z. B. eine Bibelstelle, bleibt der Liedtext-Link leer.
+- Ein Baustein zeigt nur etwas, wenn gerade **passender Inhalt live** ist. Läuft z. B. ein Bild, bleibt der Bibelstellen-Link leer.
 - Unter *Einstellungen → OBS & NDI* wählst du pro Baustein das **Layout** (Szene) und ob er **transparent** ist. Der Link in OBS bleibt dabei gleich.
-- **NDI:** Pro Baustein einschaltbar. Er erscheint dann als NDI-Quelle „StageDeck – Liedtext“ usw. im Netzwerk, z. B. in OBS mit dem Plugin *DistroAV*, in vMix oder im NDI Studio Monitor. Dafür müssen die kostenlosen **NDI Tools** installiert sein (ndi.video).
+- **NDI:** Pro Baustein einschaltbar. Er erscheint dann als NDI-Quelle „StageDeck – Bibelstelle“ usw. im Netzwerk, z. B. in OBS mit dem Plugin *DistroAV*, in vMix oder im NDI Studio Monitor. Dafür müssen die kostenlosen **NDI Tools** installiert sein (ndi.video).
 - **Dante** überträgt Ton, kein Bild. Mit der *Dante Virtual Soundcard* oder *Dante Via* erscheint Dante auf dem Mac als Audiogerät. Unter *Einstellungen → Ton (Dante)* legst du fest, dass der Ton von Videos aus den Ausgabefenstern dorthin geht.
 
 Die alten Adressen (`/output`, `/output?transparent=1`, `/countdown`) funktionieren weiterhin.
@@ -271,9 +204,9 @@ Für Zugriff von anderen Rechnern: *Einstellungen → Im Netzwerk freigeben*.
 
 ```
 <Bibliothek>/
-  Lieder/      *.xml   OpenLyrics 0.9
   Ereignisse/  *.json
   Szenen/      *.json
+  Fotos/       *.jpg
 ```
 
 ---
@@ -283,7 +216,7 @@ Für Zugriff von anderen Rechnern: *Einstellungen → Im Netzwerk freigeben*.
 ```bash
 npm install
 npm run dev          # App mit Hot-Reload starten
-npm test             # Tests (Liedformate)
+npm test             # Tests (Bibelstellen, Kamera)
 npm run typecheck
 npm run dist:mac     # macOS-DMG bauen (auf einem Mac)
 npm run streamdeck   # Stream-Deck-Plugin bauen
@@ -294,7 +227,7 @@ Aufbau:
 - `src/main/`: Electron-Hauptprozess: Fenster, Bibliothek, Kamera, HTTP/WebSocket-Server, NDI, Nextcloud
 - `src/preload/`: sichere Brücke zum Renderer
 - `src/renderer/`: Oberfläche (React): Steuerfenster, Ausgabe (`#/output`), Bühnenansicht (`#/stage`)
-- `src/shared/`: Typen, Liedformate, Folienlogik
+- `src/shared/`: Typen, Bibelstellen, Folienlogik
 - `streamdeck/`: Stream-Deck-Plugin (Elgato SDK v2)
 
 Jeder Push auf `main` baut über GitHub Actions automatisch die Mac- und Windows-App (als *Artifacts*, nur mit GitHub-Konto). Ein Versions-Tag `v*` (z. B. `v1.0.0`) erstellt zusätzlich ein öffentliches Release mit Prüfsummen, Lizenzhinweisen und FFmpeg-Quellcode.

@@ -21,9 +21,7 @@ export function localFrame(content: SlideContent, layers: SceneLayer[], key: str
     sceneId: null,
     layers: layers.map(({ path, ...l }) => ({ ...l, src: path ? resolve(path) : undefined })),
     content:
-      content.kind === 'sheet'
-        ? { ...content, lines: content.lines.map((l) => ({ ...l, src: resolve(l.src) })) }
-        : content.kind === 'image'
+      content.kind === 'image'
         ? { kind: 'image', url: resolve(content.path) }
         : content.kind === 'video'
           ? { kind: 'video', url: resolve(content.path), loop: content.loop }
@@ -41,7 +39,6 @@ function contentPath(c: SlideContent): string | undefined {
   return c.kind === 'image' || c.kind === 'video' ? c.path : undefined
 }
 export function contentPaths(c: SlideContent): string[] {
-  if (c.kind === 'sheet') return [...new Set(c.lines.map((l) => l.src).filter(Boolean))]
   const p = contentPath(c)
   return p ? [p] : []
 }

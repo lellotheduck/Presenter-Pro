@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const nm = join(root, 'node_modules')
 
 // Im Renderer/Hauptprozess gebündelte Pakete (stehen in devDependencies, landen aber im Programm)
-const BUNDLED = ['react', 'react-dom', 'scheduler', 'zustand', 'pdfjs-dist', 'electron', 'xmlbible-lut1912']
+const BUNDLED = ['react', 'react-dom', 'scheduler', 'zustand', 'electron', 'xmlbible-lut1912']
 
 function prodTree() {
   const out = execFileSync('npm', ['ls', '--omit=dev', '--all', '--json'], { cwd: root, encoding: 'utf8', shell: process.platform === 'win32' })

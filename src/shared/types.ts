@@ -1,42 +1,7 @@
 import type { BlockConfig, BlockId } from './obs.ts'
 // Gemeinsame Datentypen für Haupt-, Preload- und Renderer-Prozess.
 
-/** Ein Abschnitt eines Liedes, z. B. Strophe 1 oder Refrain. */
-export interface SongSection {
-  /** OpenLyrics-Kennung, z. B. "v1", "c", "b" */
-  key: string
-  /** Folien dieses Abschnitts (jede Folie = mehrere Zeilen Text) */
-  slides: string[]
-}
-
-export interface Song {
-  /** Dateiname ohne Endung – eindeutig innerhalb der Bibliothek */
-  id: string
-  title: string
-  author: string
-  copyright: string
-  ccli: string
-  /** Reihenfolge der Abschnitte, z. B. ["v1","c","v2","c"] – leer = Reihenfolge der Abschnitte */
-  verseOrder: string[]
-  sections: SongSection[]
-  keywords: string
-  /** Liedermappen / Liederbücher mit Nummer, z. B. { name: "Feiern & Loben", entry: "123" } */
-  songbooks: SongbookRef[]
-  updatedAt: string
-}
-
-export interface SongbookRef { name: string; entry: string }
-
-export type SongSummary = Pick<Song, 'id' | 'title' | 'author' | 'ccli' | 'updatedAt' | 'songbooks'> & { firstLine: string }
-
-export interface SongImportOptions {
-  /** Mappe, in die importiert wird ('' = keine) */
-  songbook: string
-  /** Was tun, wenn es ein Lied mit gleichem Titel schon gibt */
-  duplicates: 'addToBook' | 'new' | 'overwrite'
-}
-
-/** Textstil des Inhalts (Liedtext / Textfolien) – gehört zur Inhaltsebene einer Szene */
+/** Textstil des Inhalts (Textfolien / Bibel) – gehört zur Inhaltsebene einer Szene */
 export interface TextStyle {
   fontFamily: string
   fontSize: number // in px bezogen auf 1920×1080
@@ -85,7 +50,7 @@ export interface Scene {
   updatedAt: string
 }
 
-export type EventItemType = 'song' | 'media' | 'text' | 'bible' | 'sheet' | 'scene' | 'header'
+export type EventItemType = 'media' | 'text' | 'bible' | 'scene' | 'header'
 
 interface BaseItem {
   id: string
@@ -95,7 +60,6 @@ interface BaseItem {
   /** Optional: beim Live-Schalten automatisch diese Szene aktivieren */
   sceneId?: string
 }
-export interface SongItem extends BaseItem { type: 'song'; songId: string }
 export interface MediaItem extends BaseItem { type: 'media'; path: string; loop: boolean }
 export interface TextItem extends BaseItem { type: 'text'; slides: { text: string; notes: string }[] }
 export interface BibleItem extends BaseItem {
@@ -109,16 +73,9 @@ export interface BibleItem extends BaseItem {
   /** Folien: Verstext + Quellenangabe (frei bearbeitbar) */
   slides: { text: string; caption: string }[]
 }
-export interface SheetItem extends BaseItem {
-  type: 'sheet'
-  bookId: string
-  songId: string
-  /** Höchstens so viele Notenzeilen gleichzeitig (0 = automatisch, so viele wie passen) */
-  maxSystems: number
-}
 export interface SceneItem extends BaseItem { type: 'scene' }
 export interface HeaderItem extends BaseItem { type: 'header' }
-export type EventItem = SongItem | MediaItem | TextItem | BibleItem | SheetItem | SceneItem | HeaderItem
+export type EventItem = MediaItem | TextItem | BibleItem | SceneItem | HeaderItem
 
 export interface ShowEvent {
   id: string
@@ -131,29 +88,7 @@ export interface ShowEvent {
 export type EventSummary = Pick<ShowEvent, 'id' | 'name' | 'date' | 'updatedAt'> & { itemCount: number }
 
 /** Inhalt einer einzelnen Folie */
-/** Eine Notenzeile (System) als Ausschnitt einer Seite; Koordinaten als Anteil der Seite (0–1) */
-export interface SheetSystem { id: string; page: number; x: number; y: number; w: number; h: number }
-
-/** Notenbuch (auch ein einzelnes Lied ist ein „Buch“ mit einem Lied) */
-export interface SheetBook {
-  id: string
-  name: string
-  /** Seitengrößen in PDF-Punkten */
-  pages: { w: number; h: number }[]
-  /** alle Notenzeilen in Lesereihenfolge */
-  systems: SheetSystem[]
-  /** Lieder: beginnen bei einer Notenzeile, enden vor dem nächsten Lied */
-  songs: { id: string; title: string; startSystemId: string }[]
-  updatedAt: string
-}
-
-export interface SheetSongSummary { bookId: string; bookName: string; songId: string; title: string; systemCount: number }
-
-/** Notenzeile für die Anzeige: Seitenbild + Ausschnitt; ar = Seitenbreite / Seitenhöhe */
-export interface SheetLine { src: string; x: number; y: number; w: number; h: number; ar: number }
-
 export type SlideContent =
-  | { kind: 'sheet'; lines: SheetLine[]; start: number; count: number }
   | { kind: 'text'; text: string; caption?: string }
   | { kind: 'image'; path: string }
   | { kind: 'video'; path: string; loop: boolean }
@@ -162,7 +97,7 @@ export type SlideContent =
 export interface Slide {
   id: string
   label: string
-  /** Abschnittsgruppe, z. B. "Refrain" – für Farbe/Beschriftung */
+  /** Gruppe, z. B. "Bibel" – für Farbe/Beschriftung */
   group?: string
   content: SlideContent
   notes: string
@@ -171,7 +106,6 @@ export interface Slide {
 
 /** Medienreferenz, aufgelöst für die Ausgabe (URL über den lokalen Server) */
 export type ResolvedContent =
-  | { kind: 'sheet'; lines: SheetLine[]; start: number; count: number }
   | { kind: 'text'; text: string; caption?: string }
   | { kind: 'image'; url: string }
   | { kind: 'video'; url: string; loop: boolean }
@@ -210,11 +144,9 @@ export interface StageInfo {
 export type RemoteCommand =
   | 'next' | 'prev' | 'nextItem' | 'prevItem' | 'first'
   | 'clear' | 'black' | 'clearAll' | 'hideMedia'
-  | 'listNext' | 'listPrev' | 'listNextSong' | 'listPrevSong' | 'listClear'
   | 'photo' | 'cameraLive'
   | { type: 'photoVisible'; value: boolean | 'toggle' }
   | { type: 'cameraPreset'; index: number }
-  | { type: 'listSong'; index: number }
   | { type: 'goto'; index: number }
   | { type: 'scene'; name: string }
   | { type: 'item'; index: number }
@@ -244,7 +176,7 @@ export interface Shortcuts {
 }
 
 export interface Settings {
-  /** Ordner der Bibliothek (Lieder, Ereignisse, Szenen) – z. B. im Nextcloud-Sync-Ordner */
+  /** Ordner der Bibliothek (Abläufe, Szenen, Fotos) – z. B. im Nextcloud-Sync-Ordner */
   libraryPath: string
   storageMode: 'folder' | 'webdav'
   webdav: { url: string; username: string; remotePath: string; hasPassword: boolean; autoSync: boolean }
@@ -322,16 +254,6 @@ export interface BibleLookup {
   reference: string
   verses: BibleVerse[]
 }
-
-/** Liederliste: im Vorfeld zusammengestellte Lieder, läuft unabhängig vom Ablauf auf eigener Ausgabe */
-export interface Setlist {
-  id: string
-  name: string
-  date: string
-  entries: { id: string; songId: string }[]
-  updatedAt: string
-}
-export type SetlistSummary = Pick<Setlist, 'id' | 'name' | 'date' | 'updatedAt'> & { count: number }
 
 export interface PhotoConfig {
   /** Kamera (Name; leer = Standardkamera) */

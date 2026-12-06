@@ -5,12 +5,10 @@ import { baseName, IMAGE_EXT, VIDEO_EXTS } from '@shared/slides'
 import { selectedItem, useStore } from '../store'
 import { SlideThumb } from '../components/SlideThumb'
 import { LivePanel } from '../components/LivePanel'
-import { SongPicker } from '../components/SongPicker'
 import { Modal, PromptModal } from '../components/Modal'
 import { BibleModal } from '../components/BibleModal'
-import { SheetPicker } from '../components/SheetPicker'
 
-const ICONS: Record<EventItem['type'], string> = { song: '♪', media: '▣', text: '¶', bible: '✝', sheet: '𝄞', scene: '▦', header: '—' }
+const ICONS: Record<EventItem['type'], string> = { media: '▣', text: '¶', bible: '✝', scene: '▦', header: '—' }
 
 export function ShowView() {
   return (
@@ -27,10 +25,8 @@ export function ShowView() {
 function EventPanel() {
   const { eventsList, event, openEvent, updateEvent, selectedItemId, selectItem, live, notify } = useStore()
   const [prompt, setPrompt] = useState<null | 'new' | 'rename' | 'header'>(null)
-  const [picker, setPicker] = useState(false)
   const [textEdit, setTextEdit] = useState(false)
   const [bibleAdd, setBibleAdd] = useState(false)
-  const [sheetAdd, setSheetAdd] = useState(false)
   const [dragId, setDragId] = useState<string | null>(null)
   const [missing, setMissing] = useState<Record<string, boolean>>({})
 
@@ -63,7 +59,6 @@ function EventPanel() {
       list.splice(idx >= 0 ? idx + 1 : list.length, 0, ...items)
       return { ...e, items: list }
     })
-    items.forEach((i) => void useStore.getState().ensureItemLoaded(i))
     if (items[0]) selectItem(items[0].id)
   }
 
@@ -146,14 +141,12 @@ function EventPanel() {
             </button>
           </div>
         ))}
-        {event && !event.items.length && <p className="empty">Noch leer. Füge unten Lieder, Bibelstellen, Noten, Bilder oder Texte hinzu.</p>}
+        {event && !event.items.length && <p className="empty">Noch leer. Füge unten Bibelstellen, Bilder, Videos oder Texte hinzu.</p>}
         {!event && <p className="empty">Lege mit ＋ ein Ereignis an, z. B. „Gottesdienst“.</p>}
       </div>
 
       <div className="add-grid">
-        <button onClick={() => setPicker(true)}>♪ Lied</button>
         <button onClick={() => void addMedia()}>▣ Bild/Video</button>
-        <button onClick={() => setSheetAdd(true)}>𝄞 Noten</button>
         <button onClick={() => setBibleAdd(true)}>✝ Bibel</button>
         <button onClick={() => setTextEdit(true)}>¶ Text</button>
         <button onClick={addScene}>▦ Szene</button>
@@ -166,31 +159,6 @@ function EventPanel() {
       )}
       {prompt === 'header' && (
         <PromptModal title="Abschnitt einfügen" label="Überschrift (z. B. „Predigt“)" onSubmit={(v) => addItems([{ id: newId('i'), type: 'header', title: v, notes: '' }])} onClose={() => setPrompt(null)} />
-      )}
-      {picker && (
-        <SongPicker
-          onPick={(s) => addItems([{ id: newId('i'), type: 'song', title: s.title, notes: '', songId: s.id }])}
-          onClose={() => setPicker(false)}
-        />
-      )}
-      {sheetAdd && (
-        <SheetPicker
-          onPick={(x) =>
-            addItems([
-              {
-                id: newId('i'),
-                type: 'sheet',
-                title: x.title,
-                notes: '',
-                bookId: x.bookId,
-                songId: x.songId,
-                maxSystems: 0,
-                sceneId: useStore.getState().scenes.some((sc) => sc.id === 'noten') ? 'noten' : undefined
-              }
-            ])
-          }
-          onClose={() => setSheetAdd(false)}
-        />
       )}
       {bibleAdd && <BibleModal onSave={(it) => addItems([it])} onClose={() => setBibleAdd(false)} />}
       {textEdit && (
@@ -212,9 +180,9 @@ function formatDate(d: string): string {
 
 function SlidesPanel() {
   const store = useStore()
-  const { scenes, live, goLive, updateEvent, busy: busyMap, activeSceneId } = store
+  const { scenes, live, goLive, updateEvent, activeSceneId } = store
   const item = selectedItem(store)
-  const slides = useMemo(() => store.slidesFor(item), [item, store.songs, store.sheets, store.sheetPages])
+  const slides = useMemo(() => store.slidesFor(item), [item])
   const [edit, setEdit] = useState(false)
   const scene = scenes.find((s) => s.id === (item?.sceneId ?? activeSceneId)) ?? scenes[0]
 
@@ -224,8 +192,6 @@ function SlidesPanel() {
   }
 
   if (!item) return <section className="panel slides-panel"><p className="empty center">Wähle links ein Element aus dem Ablauf.</p></section>
-
-  const busy = busyMap.get(item.id)
 
   return (
     <section className="panel slides-panel">
@@ -243,27 +209,12 @@ function SlidesPanel() {
         {item.type === 'media' && (
           <label className="inline"><input type="checkbox" checked={item.loop} onChange={(e) => patchItem({ loop: e.target.checked })} /> Schleife</label>
         )}
-        {item.type === 'song' && <button className="small" onClick={() => { useStore.setState({ view: 'songs' }); sessionStorage.setItem('editSong', item.songId) }}>Lied bearbeiten</button>}
         {item.type === 'text' && <button className="small" onClick={() => setEdit(true)}>Text bearbeiten</button>}
-        {item.type === 'sheet' && (
-          <label className="inline">
-            Notenzeilen
-            <select value={item.maxSystems} onChange={(e) => patchItem({ maxSystems: Number(e.target.value) } as Partial<EventItem>)}>
-              <option value={0}>automatisch (so viele wie passen)</option>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <option key={n} value={n}>höchstens {n}</option>
-              ))}
-            </select>
-          </label>
-        )}
-        {item.type === 'sheet' && <button className="small" onClick={() => { sessionStorage.setItem('editSheet', item.bookId); useStore.setState({ view: 'sheets' }) }}>Notenzeilen bearbeiten</button>}
         {item.type === 'bible' && <button className="small" onClick={() => setEdit(true)}>Bibelstelle bearbeiten</button>}
       </div>
       {item.type === 'media' && <div className="path-line" title={item.path} onClick={() => void window.api!.showItem(item.path)}>🔗 {item.path}</div>}
 
       <div className="slide-grid">
-        {busy && <div className="busy">⏳ {busy}</div>}
-        {item.type === 'song' && !slides.length && <div className="error-box">Lied nicht gefunden oder ohne Text.</div>}
         {slides.map((s, i) => (
           <SlideThumb key={s.id} slide={s} scene={scene} index={i} live={live?.itemId === item.id && live.index === i} onClick={() => goLive(item.id, i)} />
         ))}
@@ -271,7 +222,7 @@ function SlidesPanel() {
 
       <div className="notes-edit">
         <label>Notizen zu „{item.title}“ <span className="hint">(nur in der Bühnenansicht / im Steuerfenster sichtbar)</span></label>
-        <textarea value={item.notes} placeholder="z. B. „Nach Strophe 2 Pause für Gebet“" onChange={(e) => patchItem({ notes: e.target.value })} rows={3} />
+        <textarea value={item.notes} placeholder="z. B. „Danach Pause für Gebet“" onChange={(e) => patchItem({ notes: e.target.value })} rows={3} />
       </div>
 
       {edit && item.type === 'bible' && (

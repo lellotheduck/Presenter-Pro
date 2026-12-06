@@ -1,14 +1,13 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, screen, session, shell, systemPreferences } from 'electron'
 import { cpSync, existsSync, mkdirSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
 import { join } from 'node:path'
-import type { DisplayInfo, PresentationConfig, RemoteCommand, Settings, SongImportOptions, StageInfo } from '@shared/types'
+import type { DisplayInfo, PresentationConfig, RemoteCommand, Settings, StageInfo } from '@shared/types'
 import * as lib from './library'
 import { getSettings, saveSettings, setCameraPassword, setWebdavPassword } from './settings'
 import { execFile } from 'node:child_process'
 import { baseUrl, mediaUrl, serverInfo, startServer, stopServer } from './server'
-import { addCountdown, getCountdown, getPhoto, refreshCountdown, refreshPhoto, setCameraStatus, setListFrame, setPhoto, setFrame, setPresenting, setStage, startCountdown, stopCountdown, type RawFrame } from './live'
+import { addCountdown, getCountdown, getPhoto, refreshCountdown, refreshPhoto, setCameraStatus, setPhoto, setFrame, setPresenting, setStage, startCountdown, stopCountdown, type RawFrame } from './live'
 import { importBibles, listBibles, lookup } from './bible'
-import * as sheets from './sheets'
 import * as photos from './photos'
 import { photoFileInfo, writePhotoFile } from './photoFile'
 import * as cam from './camera'
@@ -188,7 +187,7 @@ let libTimer: NodeJS.Timeout | undefined
 function watchLibrary(): void {
   libWatchers.forEach((w) => w.close())
   libWatchers = []
-  for (const kind of ['songs', 'events', 'scenes', 'sheets', 'setlists'] as const) {
+  for (const kind of ['events', 'scenes'] as const) {
     try {
       const w = watch(lib.libDir(kind), () => {
         clearTimeout(libTimer)
@@ -334,42 +333,6 @@ function registerIpc(): void {
     scheduleSync()
   })
 
-  handle('setlists:list', () => lib.listSetlists())
-  handle('setlists:get', (id: string) => lib.readSetlist(id))
-  handle('setlists:save', (l) => {
-    const r = lib.saveSetlist(l as never)
-    scheduleSync()
-    return r
-  })
-  handle('setlists:delete', (id: string) => {
-    lib.deleteSetlist(id)
-    scheduleSync()
-  })
-  handle('live:setList', (raw: RawFrame, info: Parameters<typeof setListFrame>[1]) => setListFrame(raw, info, mediaUrl))
-
-  handle('songs:list', () => lib.listSongs())
-  handle('songs:get', (id: string) => lib.readSong(id))
-  handle('songs:save', (song) => {
-    const r = lib.saveSong(song as never)
-    scheduleSync()
-    return r
-  })
-  handle('songs:delete', (id: string) => {
-    lib.deleteSong(id)
-    scheduleSync()
-  })
-  handle('songs:filesIn', (dir: string) => lib.songFilesIn(dir))
-  handle('songs:renameBook', (oldName: string, newName: string) => {
-    const n = lib.renameSongbook(oldName, newName)
-    scheduleSync()
-    return n
-  })
-  handle('songs:import', (paths: string[], opts?: SongImportOptions) => {
-    const r = lib.importSongFiles(paths, opts)
-    scheduleSync()
-    return r
-  })
-
   handle('events:list', () => lib.listEvents())
   handle('events:get', (id: string) => lib.readEvent(id))
   handle('events:save', (ev) => {
@@ -452,22 +415,6 @@ function registerIpc(): void {
   })
   handle('sync:test', () => testConnection())
   handle('shortcuts:register', () => registerShortcuts())
-
-  handle('sheets:books', () => sheets.listBooks())
-  handle('sheets:songs', () => sheets.listSheetSongs())
-  handle('sheets:get', (id: string) => sheets.readBook(id))
-  handle('sheets:save', (book) => {
-    const r = sheets.saveBook(book as never)
-    scheduleSync()
-    return r
-  })
-  handle('sheets:delete', (id: string) => {
-    sheets.deleteBook(id)
-    scheduleSync()
-  })
-  handle('sheets:importPdf', (path: string) => sheets.importPdf(path))
-  handle('sheets:pageStatus', (id: string, pages: number[]) => sheets.pageStatus(id, pages))
-  handle('sheets:savePages', (id: string, entries: { page: number; png: Uint8Array }[]) => sheets.savePages(id, entries))
 
   handle('ndi:status', () => ndiStatus(getSettings().ndiLibPath))
 

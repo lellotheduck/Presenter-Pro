@@ -10,7 +10,7 @@ StageDeck ist ein Programm, das **vollständig auf Ihrem eigenen Rechner** läuf
 ## Welche Daten wo gespeichert werden
 | Daten | Ort |
 |---|---|
-| Lieder, Abläufe, Szenen, Liederlisten, Noten, Fotos | Bibliotheksordner (Standard: `Dokumente/StageDeck`, frei wählbar) |
+| Abläufe, Szenen, Fotos | Bibliotheksordner (Standard: `Dokumente/StageDeck`, frei wählbar) |
 | Einstellungen | Programmdaten-Ordner des Betriebssystems |
 | Passwörter (Nextcloud, Kamera) | verschlüsselt über den Schlüsselbund bzw. die Anmeldedaten-Verwaltung des Betriebssystems |
 | Foto für OBS | `Dokumente/StageDeck OBS/aktuell.jpg` (frei wählbar) |

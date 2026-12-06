@@ -7,7 +7,7 @@ import { photoPath } from './photos'
 export type { RawFrame }
 
 
-type Kind = 'frame' | 'stage' | 'status' | 'countdown' | 'scenes' | 'obs' | 'listframe' | 'photo'
+type Kind = 'frame' | 'stage' | 'status' | 'countdown' | 'scenes' | 'obs' | 'photo'
 const listeners: ((kind: Kind, payload: unknown) => void)[] = []
 
 let frame: LiveFrame = {
@@ -41,40 +41,13 @@ export function onLiveChange(fn: (kind: Kind, payload: unknown) => void): void {
 }
 const emit = (kind: Kind, payload: unknown): void => listeners.forEach((l) => l(kind, payload))
 
-function resolveFrame(raw: RawFrame, resolve: (path: string) => string): LiveFrame {
-  const c = raw.content
-  const content =
-    c.kind === 'image'
-      ? { kind: 'image' as const, url: resolve(c.path) }
-      : c.kind === 'video'
-        ? { kind: 'video' as const, url: resolve(c.path), loop: c.loop }
-        : c.kind === 'sheet'
-          ? { ...c, lines: c.lines.map((l) => ({ ...l, src: l.src ? resolve(l.src) : '' })) }
-          : c
-  return { ...raw, content, layers: raw.layers.map(({ path, ...l }) => ({ ...l, src: path ? resolve(path) : undefined })) }
-}
-
-// Liederliste: eigener Kanal, unabhängig von der Hauptausgabe
-let listFrame: LiveFrame | null = null
-let listInfo = { list: '', song: '', slide: 0, slides: 0, songIndex: -1, songs: 0, hidden: false }
-export function setListFrame(raw: RawFrame, info: typeof listInfo, resolve: (path: string) => string): LiveFrame {
-  listFrame = resolveFrame(raw, resolve)
-  listInfo = info
-  emit('listframe', listFrame)
-  emit('status', getStatus())
-  return listFrame
-}
-export const getListFrame = (): LiveFrame | null => listFrame
-
 export function setFrame(raw: RawFrame, resolve: (path: string) => string): LiveFrame {
   const content =
     raw.content.kind === 'image'
       ? { kind: 'image' as const, url: resolve(raw.content.path) }
       : raw.content.kind === 'video'
         ? { kind: 'video' as const, url: resolve(raw.content.path), loop: raw.content.loop }
-        : raw.content.kind === 'sheet'
-          ? { ...raw.content, lines: raw.content.lines.map((l) => ({ ...l, src: l.src ? resolve(l.src) : '' })) }
-          : raw.content
+        : raw.content
   frame = {
     ...raw,
     content,
@@ -112,7 +85,6 @@ export function getStatus(): Record<string, unknown> {
     hideContent: frame.hideContent,
     hideMedia: frame.hideMedia,
     sceneId: frame.sceneId,
-    list: listInfo,
     photo: { name: photo.name, visible: photo.visible },
     camera: cameraStatus,
     countdownRunning: countdownTarget !== null && countdownTarget > Date.now(),

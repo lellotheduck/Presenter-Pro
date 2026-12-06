@@ -9,7 +9,7 @@ import { getBase } from '../lib/media'
 import { PromptModal } from '../components/Modal'
 
 const LAYER_TYPES: { type: LayerType; label: string }[] = [
-  { type: 'content', label: 'Inhalt (Folie / Liedtext)' },
+  { type: 'content', label: 'Inhalt (Folie / Text)' },
   { type: 'caption', label: 'Quellenangabe (Bibelstelle)' },
   { type: 'countdown', label: 'Countdown' },
   { type: 'photo', label: 'Kamera-Foto (zuletzt gesendet)' },
@@ -143,7 +143,7 @@ export function ScenesView() {
           ))}
         </div>
         <p className="hint">
-          Szenen funktionieren wie in OBS: Ebenen übereinander (Bilder, Videos, Kamera, Webseiten, Text). Die Ebene „Inhalt“ zeigt die aktuelle Folie bzw. den Liedtext.
+          Szenen funktionieren wie in OBS: Ebenen übereinander (Bilder, Videos, Kamera, Webseiten, Text). Die Ebene „Inhalt“ zeigt die aktuelle Folie (Text, Bibelstelle, Bild oder Video).
         </p>
       </aside>
 

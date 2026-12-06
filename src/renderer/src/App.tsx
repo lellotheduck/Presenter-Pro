@@ -1,21 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useStore, type View } from './store'
 import { ShowView } from './views/ShowView'
-import { SongsView } from './views/SongsView'
-import { SheetsView } from './views/SheetsView'
 import { ScenesView } from './views/ScenesView'
 import { SettingsView } from './views/SettingsView'
 import { PresentDialog } from './components/PresentDialog'
 import { CountdownView } from './views/CountdownView'
 import { ObsView } from './views/ObsView'
-import { SetlistView } from './views/SetlistView'
 import { PhotoView } from './views/PhotoView'
 import { formatRemaining, setCountdownState, useRemaining } from './lib/countdown'
 
 /** Bereiche zum Pflegen – stehen mit etwas Abstand hinter „Ablauf & Live“ */
 const EDIT_TABS: { id: View; label: string; icon: string }[] = [
-  { id: 'songs', label: 'Lieder', icon: '♪' },
-  { id: 'sheets', label: 'Noten', icon: '𝄞' },
   { id: 'scenes', label: 'Szenen', icon: '▦' },
   { id: 'countdown', label: 'Countdown', icon: '⏱' },
   { id: 'photo', label: 'Kamera-Foto', icon: '📷' }
@@ -40,17 +35,6 @@ export function App() {
       const t = e.target as HTMLElement
       if (t.closest('input, textarea, select, [contenteditable="true"]') || e.metaKey || e.ctrlKey || e.altKey) return
       const v = useStore.getState().view
-      if (v === 'setlists') {
-        const lm: Record<string, Parameters<typeof command>[0]> = {
-          ArrowRight: 'listNext', ' ': 'listNext', PageDown: 'listNext', ArrowLeft: 'listPrev', PageUp: 'listPrev',
-          ArrowDown: 'listNextSong', ArrowUp: 'listPrevSong', c: 'listClear', Escape: 'listClear'
-        }
-        if (lm[e.key]) {
-          e.preventDefault()
-          command(lm[e.key])
-        }
-        return
-      }
       if (v !== 'show') return
       const map: Record<string, Parameters<typeof command>[0]> = {
         ArrowRight: 'next', ArrowDown: 'next', PageDown: 'next', ' ': 'next',
@@ -88,9 +72,6 @@ export function App() {
             <span className="tab-icon">▶︎</span> Ablauf & Live
           </button>
           {settings.mode === 'obs' && <span className="mode-pill" title="Betriebsart: über OBS (Einstellungen)">OBS</span>}
-          <button className={`tab-live ${view === 'setlists' ? 'active' : ''}`} onClick={() => setView('setlists')} title="Liederlisten zusammenstellen und abspielen (eigene Ausgabe)">
-            <span className="tab-icon">♫</span> Liederlisten
-          </button>
           <span className="tab-sep" />
           {EDIT_TABS.map((t) =>
             t.id === 'scenes' && settings.mode === 'obs' ? { id: 'obs' as View, label: 'OBS-Ausgaben', icon: '🎬' } : t
@@ -117,12 +98,9 @@ export function App() {
       </header>
       <main className="content">
         {view === 'show' && <ShowView />}
-        {view === 'songs' && <SongsView />}
-        {view === 'sheets' && <SheetsView />}
         {view === 'scenes' && <ScenesView />}
         {view === 'countdown' && <CountdownView />}
         {view === 'obs' && <ObsView />}
-        {view === 'setlists' && <SetlistView />}
         {view === 'photo' && <PhotoView />}
         {view === 'settings' && <SettingsView />}
       </main>

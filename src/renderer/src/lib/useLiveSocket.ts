@@ -22,7 +22,6 @@ export interface ObsInfo { blocks: Record<BlockId, BlockConfig>; audioOutput: st
 
 export function useLiveSocket(): {
   frame: LiveFrame | null
-  listFrame: LiveFrame | null
   stage: StageInfo | null
   scenes: Record<string, ResolvedLayer[]>
   obs: ObsInfo | null
@@ -34,7 +33,6 @@ export function useLiveSocket(): {
   const [connected, setConnected] = useState(false)
   const [scenes, setScenes] = useState<Record<string, ResolvedLayer[]>>({})
   const [obs, setObs] = useState<ObsInfo | null>(null)
-  const [listFrame, setListFrame] = useState<LiveFrame | null>(null)
   const [ws, setWs] = useState<WebSocket | null>(null)
 
   useEffect(() => {
@@ -54,7 +52,6 @@ export function useLiveSocket(): {
         if (msg.type === 'countdown') setCountdownState(msg.countdown)
         if (msg.type === 'scenes') setScenes(msg.scenes ?? {})
         if (msg.type === 'obs') setObs(msg.obs)
-        if (msg.type === 'listframe') setListFrame(msg.listframe)
         if (msg.type === 'photo') setPhotoState(msg.photo)
       }
       socket.onclose = () => {
@@ -73,5 +70,5 @@ export function useLiveSocket(): {
   const send = (command: string): void => {
     ws?.readyState === 1 && ws.send(JSON.stringify({ type: 'command', command }))
   }
-  return { frame, listFrame, stage, scenes, obs, connected, send }
+  return { frame, stage, scenes, obs, connected, send }
 }

@@ -151,12 +151,12 @@ export function ObsView() {
           <ol>
             <li>Auf <b>diesem Mac</b>: kostenlose <b>NDI Tools</b> installieren (ndi.video). Danach die Bausteine oben auf „senden“ stellen.</li>
             <li>Auf dem <b>OBS-Rechner</b>: Plugin <b>DistroAV</b> installieren (bringt die NDI-Laufzeit mit).</li>
-            <li>In OBS: <b>Quellen → ＋ → NDI™ Source</b> → bei „Source name“ z. B. „StageDeck – Liedtext“ wählen.</li>
+            <li>In OBS: <b>Quellen → ＋ → NDI™ Source</b> → bei „Source name“ z. B. „StageDeck – Bibelstelle“ wählen.</li>
             <li>Für jeden Baustein eine eigene Quelle anlegen und in deinen OBS-Szenen anordnen. Beide Rechner müssen im selben Netzwerk sein (am besten Kabel).</li>
           </ol>
         ) : (
           <ol>
-            <li>In OBS: <b>Quellen → ＋ → Browser</b>, Namen vergeben (z. B. „Liedtext“).</li>
+            <li>In OBS: <b>Quellen → ＋ → Browser</b>, Namen vergeben (z. B. „Bibelstelle“).</li>
             <li>URL vom Baustein oben einfügen, <b>Breite 1920, Höhe 1080</b>, Haken bei „Audio über OBS steuern“.</li>
             <li>Für jeden Baustein wiederholen. In weiteren OBS-Szenen über „Vorhandene hinzufügen“ wiederverwenden.</li>
             {s.obsTarget === 'network' && <li>Der OBS-Rechner muss im selben Netzwerk sein. Die Freigabe im Netzwerk ist dafür automatisch eingeschaltet.</li>}

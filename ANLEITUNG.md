@@ -88,9 +88,7 @@ Sie funktionieren auch, wenn StageDeck minimiert oder im Hintergrund ist. StageD
 
 ## Weitere Funktionen (kurz)
 
-- **Ablauf & Live**: Gottesdienst-Ablauf mit Liedern, Bibelstellen, Noten, Bildern, Texten zusammenstellen und präsentieren
-- **Liederlisten**: Lieder vorab zusammenstellen und nacheinander abspielen (eigener OBS-Link)
-- **Lieder / Noten**: Liedtexte (auch TXT-Import und Liedermappen) und Noten-PDFs pflegen
+- **Ablauf & Live**: Gottesdienst-Ablauf mit Bibelstellen, Bildern, Videos und Texten zusammenstellen und präsentieren
 - **Countdown**: Countdown vor Gottesdienstbeginn, eigener OBS-Link
 - **Einstellungen**: Betriebsart (eigenständig oder über OBS), Bühnenansicht, Nextcloud, OBS-Links
 

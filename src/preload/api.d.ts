@@ -1,6 +1,6 @@
 import type {
-  PhotoInfo, PhotoState, Setlist, SetlistSummary, BibleInfo, BibleLookup, SheetBook, SheetSongSummary, CountdownState, DisplayInfo, EventSummary, LiveFrame, PresentationConfig, RemoteCommand, Scene,
-  RawFrame, ServerInfo, Settings, SongImportOptions, ShowEvent, Song, SongSummary, StageInfo, SyncResult
+  PhotoInfo, PhotoState, BibleInfo, BibleLookup, CountdownState, DisplayInfo, EventSummary, LiveFrame, PresentationConfig, RemoteCommand, Scene,
+  RawFrame, ServerInfo, Settings, ShowEvent, StageInfo, SyncResult
 } from '../shared/types'
 
 type Off = () => void
@@ -38,18 +38,6 @@ export interface Api {
   setPhotoVisible(v: boolean): Promise<PhotoState>
   deletePhoto(name: string): Promise<void>
   onPhoto(fn: (s: PhotoState) => void): Off
-  listSetlists(): Promise<SetlistSummary[]>
-  getSetlist(id: string): Promise<Setlist | null>
-  saveSetlist(l: Setlist): Promise<Setlist>
-  deleteSetlist(id: string): Promise<void>
-  setListLive(raw: RawFrame, info: { list: string; song: string; slide: number; slides: number; songIndex: number; songs: number; hidden: boolean }): Promise<LiveFrame>
-  listSongs(): Promise<SongSummary[]>
-  getSong(id: string): Promise<Song | null>
-  saveSong(song: Song): Promise<Song>
-  deleteSong(id: string): Promise<void>
-  importSongs(paths: string[], opts?: SongImportOptions): Promise<{ imported: Song[]; added: number; updated: number; errors: string[] }>
-  songFilesIn(dir: string): Promise<string[]>
-  renameSongbook(oldName: string, newName: string): Promise<number>
   listEvents(): Promise<EventSummary[]>
   getEvent(id: string): Promise<ShowEvent | null>
   saveEvent(ev: ShowEvent): Promise<ShowEvent>
@@ -76,14 +64,6 @@ export interface Api {
   serverInfo(): Promise<ServerInfo>
   syncNow(): Promise<SyncResult>
   testSync(): Promise<SyncResult>
-  listSheetBooks(): Promise<SheetBook[]>
-  listSheetSongs(): Promise<SheetSongSummary[]>
-  getSheetBook(id: string): Promise<SheetBook | null>
-  saveSheetBook(b: SheetBook): Promise<SheetBook>
-  deleteSheetBook(id: string): Promise<void>
-  importSheetPdf(path: string): Promise<{ id: string; pdfPath: string }>
-  sheetPageStatus(id: string, pages: number[]): Promise<{ pdfPath: string; have: Record<number, string>; missing: number[] }>
-  saveSheetPages(id: string, entries: { page: number; png: Uint8Array }[]): Promise<Record<number, string>>
   ndiStatus(): Promise<{ available: boolean; path: string; error: string; senders: string[] }>
   listBibles(): Promise<BibleInfo[]>
   lookupBible(id: string, ref: string): Promise<BibleLookup>

@@ -7,11 +7,11 @@ import { setAudioOutput } from '../lib/audioSink'
 
 /**
  * Ausgabe für Beamer-Fenster, OBS-Browserquelle und NDI.
- * Mit ?block=lied|bibel|noten|folien|text|alles zeigt sie nur diesen Baustein –
+ * Mit ?block=bibel|folien|text|alles zeigt sie nur diesen Baustein –
  * im Layout (Szene) und mit der Transparenz aus den Einstellungen.
  */
 export function OutputPage() {
-  const { frame: mainFrame, listFrame, scenes, obs } = useLiveSocket()
+  const { frame, scenes, obs } = useLiveSocket()
   const params = hashParams()
   const block = params.get('block') as BlockId | null
   const cfg = block ? obs?.blocks[block] : undefined
@@ -34,14 +34,10 @@ export function OutputPage() {
     if (inWindow && obs) setAudioOutput(obs.audioOutput)
   }, [inWindow, obs])
 
-  // Die Liederliste hat ihren eigenen Kanal
-  const frame = block === 'liederliste' ? listFrame : mainFrame
   const view = useMemo((): LiveFrame | null => {
     if (!frame) return null
     if (!block) return frame
-    if (block === 'liederliste') {
-      if (frame.content.kind === 'blank') return null
-    } else if (!blockMatches(block, frame.itemType)) return null // nicht dieser Baustein → leer
+    if (!blockMatches(block, frame.itemType)) return null // nicht dieser Baustein → leer
     let layers = cfg?.sceneId && scenes[cfg.sceneId] ? scenes[cfg.sceneId] : frame.layers
     // transparent: Farbflächen (Hintergründe) weglassen
     if (transparent) layers = layers.filter((l) => l.type !== 'color')

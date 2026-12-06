@@ -3,17 +3,13 @@
 ## 1.0.0 – erste Veröffentlichung
 
 **Präsentieren**
-- Ablauf mit Liedern, Bibelstellen, Noten, Bildern/Videos, Textfolien, Szenen und Abschnitten
+- Ablauf mit Bibelstellen, Bildern/Videos, Textfolien, Szenen und Abschnitten
 - Präsentationsmodus mit Bildschirmwahl, Bühnenansicht (Fenster oder Webadresse), Überblendungen
 - Szenen wie in OBS (Ebenen: Inhalt, Bibelstelle, Countdown, Kamera-Foto, Bild, Video, Farbe, Text, Webseite, Kamera)
 - Betriebsart „eigenständig“ (Szenen-Knöpfe) oder „über OBS“
 
 **Inhalte**
-- Lieder im OpenLyrics-Format, Import aus TXT (Vorlage, mehrere Lieder pro Datei), OpenLyrics und SongBeamer
-- Liedermappen mit Nummern, ganze Ordner als Mappe importieren
-- Liederlisten mit eigener Ausgabe
 - Bibelstellen mit Lutherbibel 1912 (gemeinfrei), weitere Bibeln als Zefania-XML importierbar
-- Noten aus PDF mit automatischer Erkennung der Notenzeilen und rollender Anzeige
 - Countdown mit eigener Ausgabe
 
 **Kamera**
