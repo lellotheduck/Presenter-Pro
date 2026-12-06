@@ -545,6 +545,8 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     mkdirSync(getSettings().libraryPath, { recursive: true })
     session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media' || permission === 'fullscreen'))
+    // Kamera-Namen ohne vorheriges Öffnen einer Kamera auslesen dürfen (sonst geht z. B. das Licht der MacBook-Kamera an)
+    session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media' || permission === 'fullscreen')
     buildMenu()
     registerIpc()
     await launchServer()

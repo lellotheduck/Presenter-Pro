@@ -302,7 +302,7 @@ function LayerProps({ layer, onChange }: { layer: SceneLayer; onChange: (p: Part
         <>
           <label>Kamera</label>
           <select value={layer.deviceId ?? ''} onChange={(e) => onChange({ deviceId: e.target.value || undefined })}>
-            <option value="">Standardkamera</option>
+            <option value="">– bitte Kamera wählen –</option>
             {cams.map((c) => (
               <option key={c.deviceId} value={c.deviceId}>{c.label || 'Kamera'}</option>
             ))}

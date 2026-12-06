@@ -7,15 +7,11 @@ let video: HTMLVideoElement | null = null
 const listeners = new Set<(s: MediaStream | null) => void>()
 
 export async function listCameras(): Promise<MediaDeviceInfo[]> {
-  // Gerätenamen gibt es erst nach einer Kamera-Freigabe
-  let devices = await navigator.mediaDevices.enumerateDevices()
-  if (devices.some((d) => d.kind === 'videoinput' && !d.label)) {
-    await window.api?.askCamera()
-    const s = await navigator.mediaDevices.getUserMedia({ video: true }).catch(() => null)
-    s?.getTracks().forEach((t) => t.stop())
-    devices = await navigator.mediaDevices.enumerateDevices()
-  }
-  return devices.filter((d) => d.kind === 'videoinput')
+  // Bewusst KEIN getUserMedia({ video: true }) – das würde die Standardkamera (z. B. MacBook) einschalten.
+  // Die Namen kommen über die Kamera-Freigabe des Systems und die Berechtigungsprüfung der App.
+  await window.api?.askCamera()
+  const devices = await navigator.mediaDevices.enumerateDevices()
+  return devices.filter((d) => d.kind === 'videoinput' && d.label)
 }
 
 /**

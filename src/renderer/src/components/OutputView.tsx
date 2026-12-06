@@ -175,8 +175,14 @@ function Camera({ deviceId, fit }: { deviceId?: string; fit: ResolvedLayer['fit'
   useEffect(() => {
     let stream: MediaStream | null = null
     let cancelled = false
+    // Ohne gewählte Kamera nichts öffnen – sonst springt die Standardkamera (z. B. MacBook) an
+    if (!deviceId) {
+      setError('keine Kamera gewählt')
+      return
+    }
+    setError('')
     navigator.mediaDevices
-      ?.getUserMedia({ video: deviceId ? { deviceId: { exact: deviceId }, width: 1920, height: 1080 } : { width: 1920, height: 1080 }, audio: false })
+      ?.getUserMedia({ video: { deviceId: { exact: deviceId }, width: 1920, height: 1080 }, audio: false })
       .then((s) => {
         if (cancelled) return s.getTracks().forEach((t) => t.stop())
         stream = s
