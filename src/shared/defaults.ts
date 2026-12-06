@@ -173,7 +173,8 @@ export function defaultSettings(libraryPath: string): Settings {
       rtspUrl: 'rtsp://{host}:554/1',
       snapshotUrl: '',
       liveUrl: '',
-      openOnStart: false
+      openOnStart: false,
+      miniLive: true
     },
     photo: { camera: '', width: 3840, height: 1920, countdown: 0, autoSend: true, display: 'contain', panSeconds: 60, keepOpen: false, fileOutput: { enabled: true, folder: '', fileName: 'aktuell.jpg' } },
     mode: 'standalone',

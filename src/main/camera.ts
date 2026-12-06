@@ -162,9 +162,9 @@ export function toggleMiniWindow(open?: boolean): void {
   if (open === false || !hooks) return
   miniWindow = new BrowserWindow({
     width: 300,
-    height: 470,
+    height: 680,
     minWidth: 240,
-    minHeight: 360,
+    minHeight: 420,
     title: 'Kamera',
     alwaysOnTop: true,
     backgroundColor: '#16181d',
@@ -235,7 +235,8 @@ export async function handleCameraHttp(req: IncomingMessage, res: ServerResponse
     }
     // Live-Vorschau aus dem RTSP-Stream (über FFmpeg), wenn keine eigene MJPEG-Adresse eingetragen ist
     if (path === '/camera/mjpeg' && !s.liveUrl && s.imageSource !== 'url' && s.imageSource !== 'onvif' && ffmpegPath()) {
-      streamMjpeg(rtspUrl(true), req, res)
+      // ?small=1: kleines Vorschaubild fürs Kamera-Fenster (weniger Rechenleistung)
+      streamMjpeg(rtspUrl(true), req, res, /[?&]small=1/.test(req.url ?? ''))
       return true
     }
     if (path === '/camera/mjpeg' && s.liveUrl) {

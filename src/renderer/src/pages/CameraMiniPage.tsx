@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { deviceIdFor } from '../lib/camera'
 import type { PhotoInfo, Settings } from '@shared/types'
 import type { CameraState } from '../../../preload/api'
 import { PhotoBlock } from '../components/PhotoBlock'
@@ -55,8 +56,17 @@ export function CameraMiniPage() {
   const presets = settings?.camera.presets ?? []
   const notSet = settings?.camera.source === 'ip' && !settings.camera.host
 
+  const cam = settings?.camera
+  const sourceText = !cam ? '' : cam.source === 'ip' ? `Netzwerk-Kamera · ${cam.host || 'keine Adresse'}` : `USB-Kamera · ${settings?.photo.camera || 'keine gewählt'}`
+
   return (
     <div className="cam-mini">
+      {cam && (
+        <div className={`cam-source ${cam.source === 'usb' ? 'usb' : ''}`} title="Aus dieser Quelle kommen Live-Bild und Foto">
+          {sourceText}
+        </div>
+      )}
+      {settings && cam?.miniLive && !(cam.source === 'ip' && !cam.host) && <MiniLive settings={settings} />}
       {notSet && (
         <div className="cam-hint">
           Kamera noch nicht eingerichtet.
@@ -78,6 +88,7 @@ export function CameraMiniPage() {
         {busy === 'photo' ? '📸 …' : '📸 Foto → OBS'}
       </button>
       <div className="cam-last">
+        <div className="cam-label">Wird an OBS gesendet{photo?.visible && photo.takenAt ? ` · ${new Date(photo.takenAt).toLocaleTimeString('de-DE')}` : ''}</div>
         <div className="cam-last-img">{photo?.visible && photo.url ? <PhotoBlock base={getBase()} /> : <span>kein Foto aktiv</span>}</div>
         <button className="small" disabled={!photo?.name} onClick={() => void api.setPhotoVisible(!photo?.visible)}>
           {photo?.visible ? 'Foto ausblenden' : 'Foto einblenden'}
@@ -87,6 +98,85 @@ export function CameraMiniPage() {
         {state?.live ? '✕ Live-Kontrolle schließen' : '👁 Live-Kontrolle (Vollbild)'}
       </button>
       {msg && <div className={`cam-msg ${msg.error ? 'error' : ''}`}>{msg.text}</div>}
+    </div>
+  )
+}
+
+/** Live-Bild der Kamera im Kamera-Fenster (in den Einstellungen abschaltbar) */
+function MiniLive({ settings }: { settings: Settings }) {
+  const cam = settings.camera
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [src, setSrc] = useState('')
+  const [mode, setMode] = useState<'mjpeg' | 'snap' | 'usb'>(cam.source === 'usb' ? 'usb' : cam.liveUrl || cam.imageSource === 'auto' || cam.imageSource === 'rtsp' ? 'mjpeg' : 'snap')
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+  const camKey = `${cam.source}|${cam.host}|${cam.rtspUrl}|${cam.imageSource}|${cam.liveUrl}|${settings.photo.camera}`
+
+  useEffect(() => {
+    let stopped = false
+    let stream: MediaStream | null = null
+    setError('')
+    if (mode === 'usb') {
+      void (async () => {
+        try {
+          const id = await deviceIdFor(settings.photo.camera)
+          stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: id }, width: { ideal: 640 } }, audio: false })
+          if (stopped) return stream.getTracks().forEach((t) => t.stop())
+          if (videoRef.current) videoRef.current.srcObject = stream
+        } catch (e) {
+          setError((e as Error).message)
+        }
+      })()
+    } else if (mode === 'mjpeg') {
+      setSrc(`${getBase()}/camera/mjpeg?small=1&t=${Date.now()}`)
+    } else {
+      // Standbilder: etwa 1 pro Sekunde
+      const tick = (): void => {
+        if (stopped) return
+        const url = `${getBase()}/camera/snapshot?t=${Date.now()}`
+        const img = new Image()
+        img.onload = () => {
+          if (stopped) return
+          setSrc(url)
+          setError('')
+          setTimeout(tick, 1000)
+        }
+        img.onerror = () => {
+          if (stopped) return
+          setError('Kein Bild von der Kamera')
+          setTimeout(tick, 3000)
+        }
+        img.src = url
+      }
+      tick()
+    }
+    return () => {
+      stopped = true
+      stream?.getTracks().forEach((t) => t.stop())
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, camKey, retry])
+
+  return (
+    <div className="cam-live-mini">
+      <div className="cam-label"><span className="live-dot" /> Live-Bild</div>
+      <div className="cam-last-img">
+        {mode === 'usb' ? (
+          <video ref={videoRef} autoPlay muted playsInline />
+        ) : (
+          src && (
+            <img
+              src={src}
+              onError={() => {
+                // MJPEG nicht verfügbar → Standbilder; Abbruch während des Laufs → neu verbinden
+                if (mode === 'mjpeg') setMode('snap')
+                else setTimeout(() => setRetry((r) => r + 1), 2000)
+              }}
+            />
+          )
+        )}
+        {error && <span className="cam-live-err">{error}</span>}
+      </div>
     </div>
   )
 }

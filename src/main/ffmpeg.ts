@@ -56,12 +56,12 @@ export function grabFrame(url: string, timeoutMs = 12000): Promise<Buffer> {
 }
 
 /** Live-Vorschau: Videostream → MJPEG über HTTP (verkleinert, ca. 10 Bilder/s) */
-export function streamMjpeg(url: string, req: IncomingMessage, res: ServerResponse): boolean {
+export function streamMjpeg(url: string, req: IncomingMessage, res: ServerResponse, small = false): boolean {
   const bin = ffmpegPath()
   if (!bin) return false
   const p = spawn(
     bin,
-    ['-hide_banner', '-loglevel', 'error', ...rtspArgs(url), '-i', url, '-an', '-vf', 'scale=1280:-2,fps=10', '-q:v', '6', '-f', 'mpjpeg', 'pipe:1'],
+    ['-hide_banner', '-loglevel', 'error', ...rtspArgs(url), '-i', url, '-an', '-vf', small ? 'scale=640:-2,fps=8' : 'scale=1280:-2,fps=10', '-q:v', small ? '8' : '6', '-f', 'mpjpeg', 'pipe:1'],
     { windowsHide: true }
   )
   res.writeHead(200, { 'Content-Type': 'multipart/x-mixed-replace; boundary=ffmpeg', 'Cache-Control': 'no-store' })

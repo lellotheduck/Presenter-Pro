@@ -18,10 +18,16 @@ export async function listCameras(): Promise<MediaDeviceInfo[]> {
   return devices.filter((d) => d.kind === 'videoinput')
 }
 
-async function deviceIdFor(label: string): Promise<string | undefined> {
-  if (!label) return undefined
+/**
+ * Findet genau die gewählte Kamera. Bewusst KEIN Rückfall auf eine andere Kamera –
+ * sonst landet plötzlich das Bild der eingebauten Kamera oder eines iPhones (Integrations-Kamera) in OBS.
+ */
+export async function deviceIdFor(label: string): Promise<string> {
+  if (!label) throw new Error('Keine USB-Kamera ausgewählt – bitte unter „Kamera-Foto → Kamera“ die richtige Kamera wählen.')
   const cams = await listCameras()
-  return cams.find((c) => c.label === label)?.deviceId ?? cams.find((c) => c.label.toLowerCase().includes(label.toLowerCase()))?.deviceId
+  const id = cams.find((c) => c.label === label)?.deviceId
+  if (!id) throw new Error(`Die gewählte Kamera „${label}“ ist nicht verbunden. Es wird keine andere Kamera verwendet.`)
+  return id
 }
 
 /** Öffnet die Kamera (oder gibt den laufenden Stream zurück) */
@@ -33,7 +39,7 @@ export async function openCamera(cfg: PhotoConfig): Promise<MediaStream> {
   const deviceId = await deviceIdFor(cfg.camera)
   stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
-    video: { deviceId: deviceId ? { exact: deviceId } : undefined, width: { ideal: cfg.width }, height: { ideal: cfg.height } }
+    video: { deviceId: { exact: deviceId }, width: { ideal: cfg.width }, height: { ideal: cfg.height } }
   })
   streamKey = key
   listeners.forEach((l) => l(stream))

@@ -334,12 +334,13 @@ export function PhotoView() {
                 </p>
               )}
               <label className="inline"><input type="checkbox" checked={camDraft.openOnStart} onChange={(e) => void saveCam({ openOnStart: e.target.checked })} /> Kamera-Fenster beim Start öffnen</label>
+              <label className="inline"><input type="checkbox" checked={camDraft.miniLive} onChange={(e) => void saveCam({ miniLive: e.target.checked })} /> Live-Bild im Kamera-Fenster anzeigen</label>
               <label className="inline"><input type="checkbox" checked={cfg.autoSend} onChange={(e) => void save({ autoSend: e.target.checked })} /> Neues Foto sofort an OBS senden</label>
             </>
           ) : (
             <>
           <select value={cfg.camera} onChange={(e) => void save({ camera: e.target.value })}>
-            <option value="">Standardkamera</option>
+            <option value="">– bitte Kamera wählen –</option>
             {cams.map((c) => (
               <option key={c.deviceId} value={c.label}>{c.label || 'Kamera'}</option>
             ))}

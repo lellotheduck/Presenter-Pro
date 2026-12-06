@@ -486,9 +486,12 @@ export const useStore = create<State>((set, get) => ({
   },
 
   async capturePhoto() {
-    const cfg = get().settings?.photo
-    if (!cfg || get().photoBusy) return
+    if (get().photoBusy) return
     set({ photoBusy: true })
+    // Immer die aktuellen Einstellungen verwenden (Kamera-Auswahl kann sich in einem anderen Fenster geändert haben)
+    const fresh = await window.api!.getSettings()
+    set({ settings: fresh })
+    const cfg = fresh.photo
     try {
       const info = await takePhoto(cfg, (n) => set({ photoCountdown: n }))
       get().notify(cfg.autoSend ? `📸 Foto aufgenommen und gesendet (${info.name})` : `📸 Foto aufgenommen: ${info.name}`)

@@ -388,4 +388,6 @@ export interface CameraConfig {
   liveUrl: string
   /** Kamera-Fenster beim Start öffnen */
   openOnStart: boolean
+  /** Live-Bild der Kamera im Kamera-Fenster anzeigen */
+  miniLive: boolean
 }

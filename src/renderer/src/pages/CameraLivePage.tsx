@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { deviceIdFor } from '../lib/camera'
 
 /**
  * Live-Kontrolle der Kamera im Vollbild. Netzwerk-Kamera: MJPEG-Stream (falls eingetragen)
@@ -56,7 +57,13 @@ export function CameraLivePage() {
       if (!s) return
       if (s.camera.source === 'usb') {
         setMode('usb')
-        stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 } } }).catch((e: Error) => (setError(e.message), null))
+        // nur die gewählte Kamera – nie eine andere (z. B. eingebaute Kamera oder iPhone)
+        try {
+          const id = await deviceIdFor(s.photo.camera)
+          stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: id }, width: { ideal: 1920 } } })
+        } catch (e) {
+          setError((e as Error).message)
+        }
         if (stream && videoRef.current) videoRef.current.srcObject = stream
       } else if (s.camera.liveUrl || s.camera.imageSource === 'auto' || s.camera.imageSource === 'rtsp') {
         // Flüssiges Live-Bild (MJPEG aus RTSP oder eigener Adresse); bei Fehler auf Standbilder umschalten
