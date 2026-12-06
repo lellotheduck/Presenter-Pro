@@ -14,16 +14,47 @@ export async function listCameras(): Promise<MediaDeviceInfo[]> {
   return devices.filter((d) => d.kind === 'videoinput' && d.label)
 }
 
+/** Vergleicht Kameranamen tolerant (Anführungszeichen, Groß-/Kleinschreibung, Leerzeichen) */
+const norm = (l: string): string => l.toLowerCase().replace(/["'„“”‚‘’«»]/g, '').replace(/\s+/g, ' ').trim()
+
+function findCam(cams: MediaDeviceInfo[], label: string): MediaDeviceInfo | undefined {
+  return cams.find((c) => c.label === label) ?? cams.find((c) => norm(c.label) === norm(label))
+}
+
+/** Meldet, wenn eine Kamera angeschlossen/getrennt wird (z. B. iPhone als Kamera kommt in Reichweite) */
+export function onCamerasChanged(fn: () => void): () => void {
+  const md = navigator.mediaDevices
+  if (!md) return () => {}
+  md.addEventListener('devicechange', fn)
+  return () => md.removeEventListener('devicechange', fn)
+}
+
 /**
  * Findet genau die gewählte Kamera. Bewusst KEIN Rückfall auf eine andere Kamera –
  * sonst landet plötzlich das Bild der eingebauten Kamera oder eines iPhones (Integrations-Kamera) in OBS.
+ * Ein iPhone meldet sich oft erst nach einigen Sekunden an – deshalb wird kurz gewartet.
  */
-export async function deviceIdFor(label: string): Promise<string> {
+export async function deviceIdFor(label: string, waitMs = 8000): Promise<string> {
   if (!label) throw new Error('Keine USB-Kamera ausgewählt – bitte unter „Kamera-Foto → Kamera“ die richtige Kamera wählen.')
-  const cams = await listCameras()
-  const id = cams.find((c) => c.label === label)?.deviceId
-  if (!id) throw new Error(`Die gewählte Kamera „${label}“ ist nicht verbunden. Es wird keine andere Kamera verwendet.`)
-  return id
+  const until = Date.now() + waitMs
+  for (;;) {
+    const cam = findCam(await listCameras(), label)
+    if (cam) return cam.deviceId
+    if (Date.now() >= until) break
+    await new Promise<void>((r) => {
+      const t = setTimeout(done, 1000)
+      const off = onCamerasChanged(done)
+      function done(): void {
+        clearTimeout(t)
+        off()
+        r()
+      }
+    })
+  }
+  const iphone = /iphone|ipad/i.test(label)
+    ? ' Beim iPhone: entsperren bzw. Bildschirm einschalten, WLAN und Bluetooth an Mac und iPhone einschalten, gleiche Apple-ID – dann erneut versuchen.'
+    : ''
+  throw new Error(`Die gewählte Kamera „${label}“ ist nicht verbunden. Es wird keine andere Kamera verwendet.${iphone}`)
 }
 
 /** Öffnet die Kamera (oder gibt den laufenden Stream zurück) */

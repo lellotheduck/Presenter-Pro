@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CameraConfig, CameraProtocol, PhotoConfig, PhotoInfo, ServerInfo } from '@shared/types'
 import type { BlockConfig } from '@shared/obs'
 import { useStore } from '../store'
-import { cameraResolution, closeCamera, listCameras, onStream, openCamera, setPreviewActive } from '../lib/camera'
+import { cameraResolution, closeCamera, listCameras, onCamerasChanged, onStream, openCamera, setPreviewActive } from '../lib/camera'
 import { usePhotoState } from '../lib/photo'
 import { mediaSrc, registerMedia, onMediaChange } from '../lib/media'
 import { PhotoBlock } from '../components/PhotoBlock'
@@ -46,6 +46,8 @@ export function PhotoView() {
     void reload()
     void window.api!.serverInfo().then(setServer)
     void listCameras().then(setCams).catch(() => {})
+    // Liste automatisch auffrischen, sobald eine Kamera (z. B. das iPhone) kommt oder geht
+    const offCams = onCamerasChanged(() => void listCameras().then(setCams).catch(() => {}))
     const onTaken = (): void => void reload()
     window.addEventListener('photo-taken', onTaken)
     refreshFile()
@@ -68,6 +70,7 @@ export function PhotoView() {
       offCam()
       offMedia()
       offStream()
+      offCams()
       setPreviewActive(false)
       if (!useStore.getState().settings?.photo.keepOpen) closeCamera()
     }
@@ -341,6 +344,9 @@ export function PhotoView() {
             <>
           <select value={cfg.camera} onChange={(e) => void save({ camera: e.target.value })}>
             <option value="">– bitte Kamera wählen –</option>
+            {cfg.camera && !cams.some((c) => c.label === cfg.camera) && (
+              <option value={cfg.camera}>{cfg.camera} (gerade nicht verbunden)</option>
+            )}
             {cams.map((c) => (
               <option key={c.deviceId} value={c.label}>{c.label || 'Kamera'}</option>
             ))}

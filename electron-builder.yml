@@ -38,7 +38,8 @@ mac:
   extendInfo:
     NSCameraUsageDescription: StageDeck zeigt Kamerabilder in Szenen an.
     NSMicrophoneUsageDescription: StageDeck benötigt das Mikrofon nur, wenn eine Kamera mit Ton verwendet wird.
-    NSAppleEventsUsageDescription: StageDeck nutzt Keynote, um PowerPoint-Dateien umzuwandeln, falls LibreOffice fehlt.
+    # iPhone als Kamera (Integrationskamera/Continuity Camera) zuverlässig finden
+    NSCameraUseContinuityCameraDeviceType: true
 win:
   target:
     - target: nsis

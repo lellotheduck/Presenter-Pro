@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { deviceIdFor } from '../lib/camera'
+import { deviceIdFor, onCamerasChanged } from '../lib/camera'
 import type { PhotoInfo, Settings } from '@shared/types'
 import type { CameraState } from '../../../preload/api'
 import { PhotoBlock } from '../components/PhotoBlock'
@@ -123,8 +123,20 @@ function MiniLive({ settings }: { settings: Settings }) {
           stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: id }, width: { ideal: 640 } }, audio: false })
           if (stopped) return stream.getTracks().forEach((t) => t.stop())
           if (videoRef.current) videoRef.current.srcObject = stream
+          // iPhone getrennt → neu verbinden, sobald es wieder da ist
+          stream.getVideoTracks()[0]?.addEventListener('ended', () => !stopped && setRetry((n) => n + 1))
         } catch (e) {
+          if (stopped) return
           setError((e as Error).message)
+          let fired = false
+          const again = (): void => {
+            if (fired) return
+            fired = true
+            off()
+            if (!stopped) setRetry((n) => n + 1)
+          }
+          const off = onCamerasChanged(again)
+          setTimeout(again, 10000)
         }
       })()
     } else if (mode === 'mjpeg') {
